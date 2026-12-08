@@ -11,7 +11,7 @@ Dripwriter Origin is free. There is a single tier.
 - Install: https://extension.dripwriter.org
 
 ## Commercial use
-- Commercial use requires a separate license. Contact alexey.max.fedorov@gmail.com.
+- Commercial use requires a separate license. Contact contact@dripwriter.org.
 
 ## Notes
 - No subscription, no monthly fee, no upsell, no tiers to compare.

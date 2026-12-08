@@ -108,10 +108,10 @@ export default function LicensePage() {
             Dripwriter Origin is free for all noncommercial use under the terms
             below. For commercial use, contact{" "}
             <a
-              href="mailto:alexey.max.fedorov@gmail.com"
+              href="mailto:contact@dripwriter.org"
               className="text-[#c9a84c] hover:underline"
             >
-              alexey.max.fedorov@gmail.com
+              contact@dripwriter.org
             </a>
             .
           </p>

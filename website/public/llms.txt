@@ -28,7 +28,7 @@ Writers, students, content creators, and demo authors who want pre-prepared text
 - Built with: Plasmo, React 19, TypeScript
 - Install: https://extension.dripwriter.org
 - Domain: dripwriter.org
-- Maintainer: Alexey Fedorov (alexey.max.fedorov@gmail.com)
+- Maintainer: Alexey Fedorov (contact@dripwriter.org)
 - Note: Dripwriter Origin is an independent, free, open-source project. It is not affiliated with the separate commercial paid "Dripwriter" service, which costs $15/month and works only in Google Docs.
 
 ## Important pages
