@@ -10,22 +10,19 @@
  * in place of the caret read.
  */
 
+import { cascadeUntilVerified, type MutationMethod } from "../insertion.ts";
+import { endsWithTyped } from "../resume.ts";
 import {
-  cascadeUntilVerified,
-  type MutationMethod,
-  waitForChange
-} from "../insertion.ts";
+  applyVerified,
+  deepActiveElement,
+  dispatchKey,
+  readBeforeCaret,
+  readEditableState,
+  tryExec
+} from "./dom.ts";
 import type { EditableTarget, Harness, HarnessDeps } from "./types.ts";
 
 type DefaultMethod = MutationMethod<EditableTarget>;
-
-/** The one seam worth unit-testing: value for form fields, text for the rest. */
-export function readEditableContent(el: HTMLElement): string {
-  if ("value" in el && typeof (el as HTMLInputElement).value === "string") {
-    return (el as HTMLInputElement).value;
-  }
-  return el.textContent ?? "";
-}
 
 /** Insertion methods, most- to least-likely to be honoured; each is verified. */
 const INSERT_METHODS: DefaultMethod[] = [
@@ -42,6 +39,7 @@ const DELETE_METHODS: DefaultMethod[] = [
 
 export class DefaultHarness implements Harness {
   readonly id = "default";
+  readonly allowsMistakeAtLineStart = true;
   private textMethod?: DefaultMethod;
   private deleteMethod?: DefaultMethod;
   private wrote = false;
@@ -72,7 +70,7 @@ export class DefaultHarness implements Harness {
       locked: this.textMethod,
       target,
       text,
-      attempt: attemptMutation
+      attempt
     });
 
     if (!winner) {
@@ -115,7 +113,7 @@ export class DefaultHarness implements Harness {
         locked: this.deleteMethod,
         target,
         text: "",
-        attempt: attemptMutation
+        attempt
       });
 
       if (!winner) {
@@ -129,29 +127,18 @@ export class DefaultHarness implements Harness {
 
     return deleted;
   }
+
+  holdsTyped(typed: string): boolean {
+    return endsWithTyped(readBeforeCaret(this.ensureTarget().element), typed);
+  }
 }
 
-/** Applies a method, then resolves true only if the element's content changed. */
-async function attemptMutation(
-  method: DefaultMethod,
-  target: EditableTarget,
-  text: string
-): Promise<boolean> {
-  const before = readEditableContent(target.element);
-
-  try {
-    method.apply(target, text);
-  } catch {
-    return false;
-  }
-
-  return waitForChange({
-    read: () => readEditableContent(target.element),
-    before,
-    timeoutMs: 250,
-    now: () => performance.now(),
-    sleep: (ms) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
-  });
+function attempt(method: DefaultMethod, target: EditableTarget, text: string): Promise<boolean> {
+  return applyVerified(
+    () => method.apply(target, text),
+    () => readEditableState(target.element),
+    250
+  );
 }
 
 /** Last editable focused in THIS frame, else the active element if it's editable. */
@@ -161,7 +148,8 @@ if (typeof document !== "undefined") {
   document.addEventListener(
     "focusin",
     (event) => {
-      const target = event.target;
+      // The composed path sees through shadow roots; event.target stops at the host.
+      const target = event.composedPath()[0];
       if (target instanceof HTMLElement && isEditable(target)) {
         lastEditable = target;
       }
@@ -171,7 +159,7 @@ if (typeof document !== "undefined") {
 }
 
 function findEditable(): HTMLElement | null {
-  const active = document.activeElement;
+  const active = deepActiveElement(document);
   if (active instanceof HTMLElement && isEditable(active)) {
     return active;
   }
@@ -181,11 +169,10 @@ function findEditable(): HTMLElement | null {
 const TEXT_INPUT_TYPES = ["text", "search", "url", "email", "tel", "password", ""];
 
 function isEditable(el: HTMLElement): boolean {
-  if (el.tagName === "TEXTAREA") {
-    return true;
-  }
-  if (el.tagName === "INPUT") {
-    return TEXT_INPUT_TYPES.includes((el as HTMLInputElement).type);
+  if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
+    const field = el as HTMLInputElement | HTMLTextAreaElement;
+    const acceptsText = el.tagName === "TEXTAREA" || TEXT_INPUT_TYPES.includes(field.type);
+    return acceptsText && !field.readOnly && !field.disabled;
   }
   return el.isContentEditable;
 }
@@ -216,9 +203,7 @@ function insertViaValue(el: HTMLElement, text: string) {
 
 function dispatchBackspace(el: HTMLElement) {
   el.focus({ preventScroll: true });
-  el.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Backspace", code: "Backspace", keyCode: 8, which: 8, bubbles: true })
-  );
+  dispatchKey(el, "keydown", "Backspace");
   el.dispatchEvent(
     new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "deleteContentBackward" })
   );
@@ -232,15 +217,5 @@ function dispatchBackspace(el: HTMLElement) {
     }
   }
 
-  el.dispatchEvent(
-    new KeyboardEvent("keyup", { key: "Backspace", code: "Backspace", keyCode: 8, which: 8, bubbles: true })
-  );
-}
-
-function tryExec(doc: Document, command: string, value?: string): boolean {
-  try {
-    return doc.execCommand(command, false, value);
-  } catch {
-    return false;
-  }
+  dispatchKey(el, "keyup", "Backspace");
 }

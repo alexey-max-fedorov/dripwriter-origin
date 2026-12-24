@@ -48,7 +48,7 @@ export const DELETE_REJECTED_MESSAGE =
  * ahead (trailing whitespace) or the whitespace run is impractically long.
  */
 export function buildWhitespacePairSuffix(remaining: string, maxLength = 8): string | null {
-  const match = /^(\s*\S)/.exec(remaining);
+  const match = /^(\s*\S)/u.exec(remaining);
   if (!match) {
     return null;
   }

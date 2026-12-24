@@ -1,52 +1,69 @@
 /**
- * Word Online harness.
+ * Word on the web harness.
  *
- * Word Online's editing surface is a single contenteditable element identified
- * by a stable ID (`WACViewPanel_EditingElement`), and — unlike Google Docs —
- * `execCommand("insertText"/"delete")` reliably mutates its DOM content, so
- * verification is a plain textContent read rather than caret-signature
- * acrobatics. The single execCommand method is still run through the same
- * verified-cascade primitives as the other harnesses for consistency and to
- * leave room for additional methods if a future Word Online build regresses.
+ * Word's editing surface is one contenteditable with a stable ID, and
+ * `execCommand("insertText"/"delete")` reliably edits it. Two quirks matter:
+ *
+ *   - It holds only the paragraph being edited. Enter commits that paragraph to
+ *     a separate rendered view and the element starts over on the next one.
+ *   - Word applies Enter from the keydown event. `execCommand("insertParagraph")`
+ *     (or inserting "\n") splits the DOM behind Word's back, and Word then
+ *     reverts it and misplaces the caret.
+ *   - Deleting a paragraph's only character destroys the placeholder Word keeps in
+ *     it. Word re-renders shortly after and drops whatever was typed meanwhile, so
+ *     mistakes are never made on a paragraph's first character.
  */
 
-import {
-  cascadeUntilVerified,
-  type MutationMethod,
-  waitForChange
-} from "../insertion.ts";
+import type { MutationMethod } from "../insertion.ts";
+import { endsWithTyped } from "../resume.ts";
+import { applyVerified, dispatchKey, readBeforeCaret, tryExec } from "./dom.ts";
 import type { EditableTarget, Harness, HarnessDeps } from "./types.ts";
 
 type WordMethod = MutationMethod<EditableTarget>;
 
 const EDITING_ELEMENT_ID = "WACViewPanel_EditingElement";
 
-export function readWordContent(el: HTMLElement): string {
-  return el.textContent ?? "";
+/** Regional servers prefix the host: usc-word-edit, euc-word-edit, … */
+const WORD_HOST = /^(?:[a-z0-9-]+-)?word-edit\.officeapps\.live\.com$/;
+
+const EDIT_TIMEOUT_MS = 250;
+/** Enter re-renders the page, which takes Word longer than a plain edit. */
+const ENTER_TIMEOUT_MS = 1500;
+
+const INSERT: WordMethod = {
+  label: "execCommand",
+  apply: ({ doc }, text) => void tryExec(doc, "insertText", text)
+};
+
+const ENTER: WordMethod = {
+  label: "enter-key",
+  apply: ({ element }) => {
+    dispatchKey(element, "keydown", "Enter");
+    dispatchKey(element, "keyup", "Enter");
+  }
+};
+
+const DELETE: WordMethod = {
+  label: "execCommand-delete",
+  apply: ({ doc }) => void tryExec(doc, "delete")
+};
+
+export function isWordOnlineHost(hostname: string): boolean {
+  return WORD_HOST.test(hostname);
 }
 
+/**
+ * Checks for the editor itself as well as the host. Missing a Word host is costly:
+ * the default harness types by pasting, and Word's smart paste puts a space
+ * between every pasted letter (#136).
+ */
 export function isWordOnlineDocument(): boolean {
-  return location.hostname === "word-edit.officeapps.live.com";
+  return isWordOnlineHost(location.hostname) || findEditingElement() !== null;
 }
-
-const INSERT_METHODS: WordMethod[] = [
-  {
-    label: "execCommand",
-    apply: (t, text) => void tryExec(t.doc, "insertText", text)
-  }
-];
-
-const DELETE_METHODS: WordMethod[] = [
-  {
-    label: "execCommand-delete",
-    apply: (t) => void tryExec(t.doc, "delete")
-  }
-];
 
 export class WordHarness implements Harness {
   readonly id = "word-online";
-  private textMethod?: WordMethod;
-  private deleteMethod?: WordMethod;
+  readonly allowsMistakeAtLineStart = false;
   private wrote = false;
   private deps: HarnessDeps;
 
@@ -55,40 +72,35 @@ export class WordHarness implements Harness {
   }
 
   hasTarget(): boolean {
-    return findWordTarget() !== null;
+    return findEditingElement() !== null;
   }
 
   ensureTarget(): EditableTarget {
-    const target = findWordTarget();
-    if (!target) {
+    const element = findEditingElement();
+    if (!element) {
       throw new Error(
         "The Word Online editor could not be found. Click into the document and retry."
       );
     }
-    target.element.focus({ preventScroll: true });
-    return target;
+    element.focus({ preventScroll: true });
+    return { doc: element.ownerDocument, element };
   }
 
   async insert(text: string): Promise<number> {
-    const target = this.ensureTarget();
-
-    const winner = await cascadeUntilVerified({
-      methods: INSERT_METHODS,
-      locked: this.textMethod,
-      target,
+    const isNewline = text === "\n";
+    const landed = await this.mutate(
+      isNewline ? ENTER : INSERT,
       text,
-      attempt: attemptMutation
-    });
+      isNewline ? ENTER_TIMEOUT_MS : EDIT_TIMEOUT_MS
+    );
 
-    if (!winner) {
+    if (!landed) {
       throw new Error(
         this.wrote
           ? "Word Online stopped accepting text mid-run. Click back into the document and press Start again."
           : "Dripwriter Origin can't type into this document — Word Online rejected every input method."
       );
     }
-
-    this.textMethod = winner;
 
     if (!this.wrote) {
       this.wrote = true;
@@ -101,69 +113,41 @@ export class WordHarness implements Harness {
   async delete(count: number): Promise<number> {
     let deleted = 0;
 
-    for (let index = 0; index < count; index += 1) {
-      if (this.deps.isCancelled?.()) {
-        return deleted;
+    while (deleted < count && !this.deps.isCancelled?.()) {
+      if (!(await this.mutate(DELETE, "", EDIT_TIMEOUT_MS))) {
+        throw new Error("Word Online stopped accepting edits while correcting a typo.");
       }
-
-      const target = this.ensureTarget();
-
-      const winner = await cascadeUntilVerified({
-        methods: DELETE_METHODS,
-        locked: this.deleteMethod,
-        target,
-        text: "",
-        attempt: attemptMutation
-      });
-
-      if (!winner) {
-        throw new Error(
-          "Word Online stopped accepting edits while correcting a typo."
-        );
-      }
-
-      this.deleteMethod = winner;
       deleted += 1;
       await this.deps.betweenDeletes?.();
     }
 
     return deleted;
   }
-}
 
-async function attemptMutation(
-  method: WordMethod,
-  target: EditableTarget,
-  text: string
-): Promise<boolean> {
-  const before = readWordContent(target.element);
-
-  try {
-    method.apply(target, text);
-  } catch {
-    return false;
+  /** Only the current paragraph is readable, so only its share can be checked. */
+  holdsTyped(typed: string): boolean {
+    const paragraph = typed.slice(typed.lastIndexOf("\n") + 1);
+    return endsWithTyped(readBeforeCaret(this.ensureTarget().element), paragraph);
   }
 
-  return waitForChange({
-    read: () => readWordContent(target.element),
-    before,
-    timeoutMs: 250,
-    now: () => performance.now(),
-    sleep: (ms) =>
-      new Promise<void>((resolve) => window.setTimeout(resolve, ms))
-  });
-}
-
-function findWordTarget(): EditableTarget | null {
-  const el = document.getElementById(EDITING_ELEMENT_ID);
-  if (!el) return null;
-  return { doc: el.ownerDocument, element: el };
-}
-
-function tryExec(doc: Document, command: string, value?: string): boolean {
-  try {
-    return doc.execCommand(command, false, value);
-  } catch {
-    return false;
+  private mutate(method: WordMethod, text: string, timeoutMs: number): Promise<boolean> {
+    const target = this.ensureTarget();
+    return applyVerified(() => method.apply(target, text), readEditingState, timeoutMs);
   }
+}
+
+/**
+ * Paragraph identity plus its text. Enter on a blank line leaves the text looking
+ * exactly the same, so text alone can't prove the caret moved on.
+ */
+function readEditingState(): string {
+  const element = findEditingElement();
+  const ids = Array.from(element?.querySelectorAll("[paraid]") ?? [], (paragraph) =>
+    paragraph.getAttribute("paraid")
+  );
+  return `${ids.join(",")}|${element?.textContent ?? ""}`;
+}
+
+function findEditingElement(): HTMLElement | null {
+  return document.getElementById(EDITING_ELEMENT_ID);
 }

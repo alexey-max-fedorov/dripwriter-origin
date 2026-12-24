@@ -6,9 +6,9 @@ import {
   type DripwriterMessage,
   type DripwriterResponse,
   type DripwriterSettings,
-  type TargetFrameResponse,
   type TypingStatus
 } from "./types";
+import { findTargetFrame } from "~/lib/frame-probe";
 import { VERSION_TAG } from "~/lib/version";
 
 type StatusState = "idle" | "running" | "error" | "done";
@@ -29,10 +29,10 @@ function MixRow({ id, label, unit, min, max, step = 1, value, onChange }: {
 }) {
   return (
     <div className="mix-row">
-      <span className="mr-label">{label}</span>
+      <label className="mr-label" htmlFor={id}>{label}</label>
       <div className="mr-track-wrap">
         <input
-          type="range" min={min} max={max} step={step} value={value}
+          id={id} type="range" min={min} max={max} step={step} value={value}
           onChange={e => {
             const v = Number(e.target.value);
             onChange(v);
@@ -164,28 +164,24 @@ export default function PopupView() {
         return null;
       }
 
-      const isDocs = tab.url?.startsWith("https://docs.google.com/document/");
-      let frameId: number | undefined = isDocs ? 0 : undefined;
+      // Start and Test go where the user last clicked; the rest follow the run.
+      const followsRun = message.type === "STOP_DRIP" || message.type === "GET_STATUS";
+      let frameId: number | null;
 
-      if (!isDocs) {
-        const res = (await chrome.runtime.sendMessage({
-          type: "GET_TARGET_FRAME",
-          tabId: tab.id
-        })) as TargetFrameResponse | undefined;
+      try {
+        frameId = await findTargetFrame(tab.id, followsRun);
+      } catch {
+        fail("Dripwriter Origin can't run on this page. Try it on a regular website.");
+        return null;
+      }
 
-        if (res?.frameId == null) {
-          fail("Click into a text box on the page, then press Start.");
-          return null;
-        }
-        frameId = res.frameId;
+      if (frameId === null) {
+        fail("Click into a text box on the page, then press Start.");
+        return null;
       }
 
       try {
-        return (await chrome.tabs.sendMessage(
-          tab.id,
-          message,
-          frameId != null ? { frameId } : undefined
-        )) as DripwriterResponse;
+        return (await chrome.tabs.sendMessage(tab.id, message, { frameId })) as DripwriterResponse;
       } catch {
         fail("Reload the page so the extension can attach, then try again.");
         return null;
@@ -210,6 +206,11 @@ export default function PopupView() {
     return () => clearInterval(id);
   }, [statusState, refreshStatus]);
 
+  const showOutcome = (response: DripwriterResponse) => {
+    setStatusDetail(response.error ?? response.status.detail);
+    setStatusState(response.ok ? stateForStatus(response.status, "done") : "error");
+  };
+
   const onStart = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -231,8 +232,7 @@ export default function PopupView() {
       const response = await sendToActiveTab({ type: "START_DRIP", payload });
       if (!response) return;
 
-      setStatusDetail(response.status.detail);
-      setStatusState(stateForStatus(response.status, "done"));
+      showOutcome(response);
 
       if (response.ok) {
         window.close();
@@ -258,8 +258,7 @@ export default function PopupView() {
     const response = await sendToActiveTab({ type: "RESUME_DRIP", payload: { ...settings } });
     if (!response) return;
 
-    setStatusDetail(response.status.detail);
-    setStatusState(stateForStatus(response.status, "done"));
+    showOutcome(response);
 
     if (!response.status.resumable) {
       setResumable(false);
@@ -274,9 +273,7 @@ export default function PopupView() {
     const response = await sendToActiveTab({ type: "RUN_DIAGNOSTICS" });
     if (!response) return;
     setResumable(false);
-    setStatusDetail(response.status.detail);
-
-    setStatusState(stateForStatus(response.status, "done"));
+    showOutcome(response);
     if (response.ok) window.close();
   }, [sendToActiveTab]);
 

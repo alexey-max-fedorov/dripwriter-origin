@@ -1,8 +1,11 @@
 import type { PlasmoCSConfig } from "plasmo";
 
-export const config: PlasmoCSConfig = {
+// Plasmo's type is an Omit over a union, which drops this valid manifest key.
+export const config: PlasmoCSConfig & { match_about_blank: true } = {
   matches: ["<all_urls>"],
   all_frames: true,
+  // Rich editors such as TinyMCE edit inside a src-less about:blank iframe.
+  match_about_blank: true,
   run_at: "document_idle"
 };
 
@@ -16,18 +19,28 @@ import {
   type BridgeResponse,
   type DripwriterMessage,
   type DripwriterResponse,
-  DEFAULT_SETTINGS,
   type DripwriterSettings,
-  type FrameMessage,
   type TypingStatus
 } from "./types";
 import { VERSION } from "~/lib/version";
 import { isResumeTextCompatible, normalizeResumeText, settingsForResume } from "~/lib/resume";
 import { selectHarness } from "~/lib/harness/registry";
-import { readEditableContent } from "~/lib/harness/default";
-import { DIAGNOSTIC_METHODS } from "~/lib/harness/docs";
+import { DIAGNOSTIC_METHODS, isDocsKeystrokeFrame } from "~/lib/harness/docs";
 import type { Harness } from "~/lib/harness/types";
-import { readWordContent } from "~/lib/harness/word";
+import {
+  characterAt,
+  charDelay,
+  computeBreakThreshold,
+  getNearbyTypo,
+  isBreakPoint,
+  isLineStart,
+  isWordStart,
+  pickDetourWord,
+  randomBetween,
+  shouldMistype
+} from "~/lib/cadence";
+import { FOCUSED_BEFORE_ATTACH, type FrameReport } from "~/lib/frame-select";
+import { normalizeSettings } from "~/lib/settings";
 
 interface RunState {
   cancelled: boolean;
@@ -79,19 +92,10 @@ interface ResumeState {
   harnessId: string;
 }
 
-const keyboardRows = [
-  { keys: "1234567890", offset: 0 },
-  { keys: "qwertyuiop", offset: 0.3 },
-  { keys: "asdfghjkl", offset: 0.8 },
-  { keys: "zxcvbnm", offset: 1.3 },
-  { keys: ",./", offset: 1.8 }
-];
-
-const neighborMap = buildNeighborMap();
-
 let activeRun: RunState | null = null;
 let resumeState: ResumeState | null = null;
 let releaseLock: (() => void) | null = null;
+let apiModeEnabled = false;
 let currentStatus: TypingStatus = {
   running: false,
   detail: "Idle. Click where you want the text to start, then press Start."
@@ -113,48 +117,70 @@ function isDripwriterMessage(message: unknown): message is DripwriterMessage {
   return typeof type === "string" && DRIPWRITER_MESSAGE_TYPES.has(type);
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  // Frame-targeting messages (GET_TARGET_FRAME, EDITABLE_FOCUSED) are for the
-  // service worker. Responding here would steal that reply — Chrome keeps the
-  // first sendResponse — and the popup would think no editor was focused.
-  if (!isDripwriterMessage(message)) {
-    return;
-  }
+/** When this frame's editable was last focused; null until one has been. */
+let focusedAt: number | null = null;
 
-  void handleMessage(message)
-    .then(sendResponse)
-    .catch((error: unknown) => {
-      const detail = error instanceof Error ? error.message : "Typing failed.";
-      sendResponse({ ok: false, status: getStatus(), error: detail });
-    });
-  return true;
-});
-
-// ---- Frame targeting: tell the SW when this frame owns an editable ----
-// With all_frames injection there are many content scripts per tab; the popup
-// asks the SW which frame to type into, so each frame must report its target.
-
-function reportEditableFocus() {
-  void chrome.runtime.sendMessage({ type: "EDITABLE_FOCUSED" } satisfies FrameMessage).catch(() => {});
+function hasTarget(): boolean {
+  return !isDocsKeystrokeFrame() && selectHarness().hasTarget();
 }
 
-document.addEventListener(
-  "focusin",
-  () => {
-    if (selectHarness().hasTarget()) reportEditableFocus();
-  },
-  true
-);
+/** Answers the popup's probe (lib/frame-probe.ts), which picks the frame to type in. */
+function reportFrame(): FrameReport {
+  return {
+    focusedAt: hasTarget() ? (focusedAt ?? FOCUSED_BEFORE_ATTACH) : null,
+    running: activeRun !== null
+  };
+}
 
-// Docs paints to <canvas>; a click into the doc establishes the target without a
-// focusin on a normal editable, so report on click too.
-document.addEventListener(
-  "click",
-  () => {
-    if (selectHarness().hasTarget()) reportEditableFocus();
-  },
-  true
-);
+function noteFocus() {
+  if (hasTarget()) focusedAt = Date.now();
+}
+
+/**
+ * Wires this frame up. The popup also injects this script into frames that lack
+ * it, which can overlap with the manifest's own injection, so it runs only once.
+ */
+function attach() {
+  globalThis.__dripwriterFrame = { report: reportFrame };
+
+  document.addEventListener("focusin", noteFocus, true);
+  // Docs paints to <canvas>: a click into the document establishes the target
+  // without a focusin on a normal editable.
+  document.addEventListener("click", noteFocus, true);
+
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!isDripwriterMessage(message)) return;
+
+    void handleMessage(message)
+      .then(sendResponse)
+      .catch((error: unknown) => {
+        const detail = error instanceof Error ? error.message : "Typing failed.";
+        sendResponse({ ok: false, status: getStatus(), error: detail });
+      });
+    return true;
+  });
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window || event.origin !== window.origin) return;
+
+    const data = event.data;
+    if (!data || typeof data !== "object" || data.source !== BRIDGE_REQUEST_SOURCE) return;
+
+    // The page can post this message itself; the user's toggle is what permits it.
+    if (apiModeEnabled) void dispatchBridgeRequest(data as BridgeRequest);
+  });
+
+  void chrome.storage.local.get({ [API_MODE_STORAGE_KEY]: false }).then((result) => {
+    applyApiMode(Boolean(result[API_MODE_STORAGE_KEY]));
+  });
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const change = area === "local" ? changes[API_MODE_STORAGE_KEY] : undefined;
+    if (change) applyApiMode(Boolean(change.newValue));
+  });
+}
+
+if (!globalThis.__dripwriterFrame) attach();
 
 async function handleMessage(message: DripwriterMessage): Promise<DripwriterResponse> {
   switch (message?.type) {
@@ -249,7 +275,7 @@ function resumeDrip(
 
   const liveSettings = normalizeSettings(settingsForResume(saved.settings, payload));
 
-  const { run, resolveHalt } = createRun(() => {});
+  const { run, resolveHalt } = createRun();
 
   activeRun = run;
   acquireWakeLock();
@@ -263,7 +289,7 @@ function resumeDrip(
 }
 
 function createRun(
-  onSettled: (result: { ok: boolean; error?: string }) => void
+  onSettled?: (result: { ok: boolean; error?: string }) => void
 ): { run: RunState; resolveHalt: () => void } {
   let resolveHalt!: () => void;
   const haltPromise = new Promise<void>((resolve) => {
@@ -330,10 +356,14 @@ function statusForHarness(id: string): string {
   return "Checking editor...";
 }
 
+/**
+ * Holding a Web Lock keeps the browser from freezing a backgrounded tab mid-run.
+ * It is shared so that runs in several tabs don't queue behind each other, and
+ * optional because the API doesn't exist on plain http:// pages.
+ */
 function acquireWakeLock() {
-  void navigator.locks.request("dripwriter-active", () =>
-    new Promise<void>(resolve => { releaseLock = resolve; })
-  );
+  const released = new Promise<void>((resolve) => { releaseLock = resolve; });
+  void navigator.locks?.request("dripwriter-active", { mode: "shared" }, () => released);
 }
 
 function releaseWakeLock() {
@@ -412,19 +442,21 @@ async function runDripwriter(
         break;
       }
 
-      const char = text[index];
+      const char = characterAt(text, index);
 
       if (shouldTakeBreak(run, settings, text, index)) {
         await takeBreak(run, settings);
       }
 
-      if (isWordStart(text, index) && Math.random() < settings.detourRate / 100) {
+      const mayErr = harness.allowsMistakeAtLineStart || !isLineStart(text, index);
+
+      if (mayErr && isWordStart(text, index) && Math.random() < settings.detourRate / 100) {
         const detourWord = pickDetourWord(text, index);
 
         if (detourWord) {
           setStatus(true, `Typing... then deleting "${detourWord}"`);
           // typeLiteral accounts for every temporary char it inserts.
-          await typeLiteral(run, harness, detourWord, settings, false);
+          await typeLiteral(run, harness, detourWord, settings);
           await wait(run, randomBetween(180, 320), true);
           const deleted = await harness.delete(detourWord.length);
           run.strayChars = Math.max(0, run.strayChars - deleted);
@@ -438,7 +470,7 @@ async function runDripwriter(
         break;
       }
 
-      if (shouldMistype(char, settings) && !run.cancelled) {
+      if (mayErr && shouldMistype(char, settings)) {
         const typo = getNearbyTypo(char);
 
         if (typo) {
@@ -456,12 +488,12 @@ async function runDripwriter(
         break;
       }
 
-      const consumed = await harness.insert(char, text.slice(index + 1));
+      const consumed = await harness.insert(char, text.slice(index + char.length));
       await wait(run, charDelay(char, settings), true);
 
       // On builds that reject lone whitespace it was pasted together with the
       // following character(s), which already landed — skip them.
-      index += consumed;
+      index += char.length - 1 + consumed;
 
       // The insert (plus any paired followers) is verified, so everything
       // through `index` is committed and the resume point moves past it.
@@ -595,17 +627,8 @@ async function prepareResume(
     run.strayChars = Math.max(0, run.strayChars - deleted);
   }
 
-  if (resume.nextIndex > 0 && (harness.id === "default" || harness.id === "word-online")) {
-    const target = harness.ensureTarget();
-    const current =
-      harness.id === "word-online"
-        ? readWordContent(target.element)
-        : readEditableContent(target.element);
-    const expected = text.slice(0, resume.nextIndex);
-
-    if (!current.endsWith(expected)) {
-      throw new Error("The text changed since the run was stopped. Press Start to retype it.");
-    }
+  if (!harness.holdsTyped(text.slice(0, resume.nextIndex))) {
+    throw new Error("The text changed since the run was stopped. Press Start to retype it.");
   }
 
   // Resume verifies its first insert before counting any progress, so a stale
@@ -717,73 +740,6 @@ async function runCountdownWithPrefix(run: RunState, prefix: string) {
   }
 }
 
-function normalizeSettings(settings: DripwriterSettings): DripwriterSettings {
-  const merged = { ...DEFAULT_SETTINGS, ...settings };
-  const breakMinSeconds = clamp(Math.round(merged.breakMinSeconds), 3, 60);
-  const breakMaxSeconds = clamp(Math.round(merged.breakMaxSeconds), breakMinSeconds, 90);
-
-  return {
-    text: merged.text,
-    wpm: clamp(Math.round(merged.wpm), 20, 150),
-    speedVariance: clamp(Math.round(merged.speedVariance), 0, 80),
-    typoRate: clamp(Math.round(merged.typoRate), 0, 30),
-    detourRate: clamp(Math.round(merged.detourRate), 0, 25),
-    breakFrequencySeconds: clamp(Math.round(merged.breakFrequencySeconds), 10, 600),
-    breakFrequencyVariance: clamp(Math.round(merged.breakFrequencyVariance), 0, 100),
-    breakMinSeconds,
-    breakMaxSeconds
-  };
-}
-
-function buildNeighborMap() {
-  const positions = new Map<string, { row: number; column: number }>();
-
-  keyboardRows.forEach((row, rowIndex) => {
-    [...row.keys].forEach((key, columnIndex) => {
-      positions.set(key, { row: rowIndex, column: row.offset + columnIndex });
-    });
-  });
-
-  const map = new Map<string, string[]>();
-
-  positions.forEach((position, key) => {
-    const neighbors: string[] = [];
-
-    positions.forEach((otherPosition, otherKey) => {
-      if (key === otherKey) {
-        return;
-      }
-
-      const rowDistance = Math.abs(position.row - otherPosition.row);
-      const columnDistance = Math.abs(position.column - otherPosition.column);
-
-      if (rowDistance <= 1 && columnDistance <= 1.2) {
-        neighbors.push(otherKey);
-      }
-    });
-
-    map.set(key, neighbors);
-  });
-
-  return map;
-}
-
-function shouldMistype(char: string, settings: DripwriterSettings) {
-  return /[a-zA-Z,./]/.test(char) && Math.random() < settings.typoRate / 100;
-}
-
-function getNearbyTypo(char: string) {
-  const lowercase = char.toLowerCase();
-  const neighbors = neighborMap.get(lowercase);
-
-  if (!neighbors?.length) {
-    return null;
-  }
-
-  const typo = neighbors[Math.floor(Math.random() * neighbors.length)];
-  return char === lowercase ? typo : typo.toUpperCase();
-}
-
 function shouldTakeBreak(
   run: RunState,
   settings: DripwriterSettings,
@@ -798,14 +754,7 @@ function shouldTakeBreak(
     return false;
   }
 
-  const previousChar = text[index - 1] ?? "";
-  return /\s|[.,!?;:]/.test(previousChar);
-}
-
-function computeBreakThreshold(settings: DripwriterSettings) {
-  const variance = settings.breakFrequencyVariance / 100;
-  const multiplier = 1 + (Math.random() * 2 - 1) * variance;
-  return Math.max(1000, settings.breakFrequencySeconds * 1000 * multiplier);
+  return isBreakPoint(text, index);
 }
 
 async function takeBreak(run: RunState, settings: DripwriterSettings) {
@@ -817,73 +766,21 @@ async function takeBreak(run: RunState, settings: DripwriterSettings) {
   setStatus(true, "Typing...");
 }
 
-function isWordStart(text: string, index: number) {
-  const current = text[index];
-  const previous = text[index - 1] ?? " ";
-  return /[A-Za-z]/.test(current) && !/[A-Za-z]/.test(previous);
-}
-
-function pickDetourWord(text: string, index: number) {
-  const future = Array.from(text.slice(index).matchAll(/\b[A-Za-z][A-Za-z'-]{2,10}\b/g))
-    .map((match) => match[0])
-    .slice(1, 8)
-    .filter((word) => word.length >= 3 && word.length <= 10);
-
-  if (!future.length) {
-    return null;
-  }
-
-  return future[Math.floor(Math.random() * future.length)];
-}
-
 async function typeLiteral(
   run: RunState,
   harness: Harness,
   text: string,
-  settings: DripwriterSettings,
-  allowMistakes: boolean
+  settings: DripwriterSettings
 ) {
   for (const char of text) {
     if (run.cancelled || activeRun !== run) {
       return;
     }
 
-    if (allowMistakes && shouldMistype(char, settings)) {
-      const typo = getNearbyTypo(char);
-
-      if (typo) {
-        await harness.insert(typo);
-        run.strayChars += 1;
-        await wait(run, charDelay(typo, settings) * 0.8, true);
-        const deleted = await harness.delete(1);
-        run.strayChars = Math.max(0, run.strayChars - deleted);
-      }
-    }
-
     await harness.insert(char);
     run.strayChars += 1;
     await wait(run, charDelay(char, settings), true);
   }
-}
-
-function charDelay(char: string, settings: DripwriterSettings) {
-  const baseDelay = 60000 / (settings.wpm * 5);
-  const variance = settings.speedVariance / 100;
-  const minMultiplier = Math.max(0.12, 1 - variance);
-  const maxMultiplier = 1 + variance;
-  let delay = baseDelay * randomBetween(minMultiplier, maxMultiplier);
-
-  if (char === " ") {
-    delay *= 0.55;
-  } else if (char === "\n") {
-    delay *= 3.8;
-  } else if (/[.,!?;:]/.test(char)) {
-    delay *= 2.7;
-  } else if (/[A-Z]/.test(char)) {
-    delay *= 1.15;
-  }
-
-  return delay;
 }
 
 async function wait(run: RunState, ms: number, countsTowardTyping: boolean) {
@@ -908,34 +805,14 @@ async function wait(run: RunState, ms: number, countsTowardTyping: boolean) {
   });
 }
 
-function randomBetween(min: number, max: number) {
-  return min + Math.random() * (max - min);
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
 // ---- Bridge IPC (window._dripwriter) ----
-
-window.addEventListener("message", (event) => {
-  if (event.source !== window) return;
-  if (event.origin !== window.location.origin) return;
-
-  const data = event.data;
-  if (!data || typeof data !== "object" || data.source !== BRIDGE_REQUEST_SOURCE) {
-    return;
-  }
-
-  void dispatchBridgeRequest(data as BridgeRequest);
-});
 
 async function dispatchBridgeRequest(request: BridgeRequest) {
   try {
     switch (request.method) {
       case "start": {
         const onSettled = (result: { ok: boolean; error?: string }) => {
-          respondToBridge({
+          postToPage({
             source: BRIDGE_RESPONSE_SOURCE,
             id: request.id,
             ok: result.ok,
@@ -953,7 +830,7 @@ async function dispatchBridgeRequest(request: BridgeRequest) {
         // Awaited so the run's unwind (which captures the resumable state after
         // any in-flight insert settles) has finished before responding.
         const result = await stopDrip();
-        respondToBridge({
+        postToPage({
           source: BRIDGE_RESPONSE_SOURCE,
           id: request.id,
           ok: result.ok,
@@ -963,7 +840,7 @@ async function dispatchBridgeRequest(request: BridgeRequest) {
       }
       case "test": {
         const onSettled = (result: { ok: boolean; error?: string }) => {
-          respondToBridge({
+          postToPage({
             source: BRIDGE_RESPONSE_SOURCE,
             id: request.id,
             ok: result.ok,
@@ -975,7 +852,7 @@ async function dispatchBridgeRequest(request: BridgeRequest) {
         return;
       }
       case "status": {
-        respondToBridge({
+        postToPage({
           source: BRIDGE_RESPONSE_SOURCE,
           id: request.id,
           ok: true,
@@ -986,7 +863,7 @@ async function dispatchBridgeRequest(request: BridgeRequest) {
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : "Bridge request failed.";
-    respondToBridge({
+    postToPage({
       source: BRIDGE_RESPONSE_SOURCE,
       id: request.id,
       ok: false,
@@ -995,19 +872,18 @@ async function dispatchBridgeRequest(request: BridgeRequest) {
   }
 }
 
-function respondToBridge(response: BridgeResponse) {
-  window.postMessage(response, window.location.origin);
-}
-
 // ---- API mode (enable/disable bridge from storage) ----
 
-function postBridgeControl(control: BridgeControl) {
-  window.postMessage(control, window.location.origin);
+/** Opaque origins (file://, sandboxed frames) can't be named as a target. */
+function postToPage(message: BridgeResponse | BridgeControl) {
+  window.postMessage(message, window.origin === "null" ? "*" : window.origin);
 }
 
 function applyApiMode(enabled: boolean) {
+  apiModeEnabled = enabled;
+
   if (enabled) {
-    postBridgeControl({
+    postToPage({
       source: BRIDGE_CONTROL_SOURCE,
       action: "enable",
       version: VERSION
@@ -1019,18 +895,5 @@ function applyApiMode(enabled: boolean) {
   if (activeRun?.onSettled) {
     void stopDrip();
   }
-  postBridgeControl({ source: BRIDGE_CONTROL_SOURCE, action: "disable" });
+  postToPage({ source: BRIDGE_CONTROL_SOURCE, action: "disable" });
 }
-
-void chrome.storage.local
-  .get({ [API_MODE_STORAGE_KEY]: false })
-  .then((result) => {
-    applyApiMode(Boolean(result[API_MODE_STORAGE_KEY]));
-  });
-
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local") return;
-  const change = changes[API_MODE_STORAGE_KEY];
-  if (!change) return;
-  applyApiMode(Boolean(change.newValue));
-});

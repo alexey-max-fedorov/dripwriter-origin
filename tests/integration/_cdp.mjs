@@ -77,8 +77,12 @@ export async function evaluate(client, expression, contextId) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Waits for the Docs editor to be fully interactive. */
+/**
+ * Waits for the Docs editor to be fully interactive. Focus is emulated so the tab
+ * types at full speed from the background instead of needing the foreground.
+ */
 export async function waitForEditor(page) {
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   for (let i = 0; i < 40; i += 1) {
     const ready = await evaluate(
       page,
@@ -267,7 +271,7 @@ export function startTyping(worker, settings) {
       const tabs = await chrome.tabs.query({ url: "https://docs.google.com/document/*" });
       const response = await chrome.tabs.sendMessage(tabs[0].id, {
         type: "START_DRIP", payload: ${JSON.stringify(settings)}
-      });
+      }, { frameId: 0 });
       return JSON.stringify(response.status);
     })()`
   );
@@ -281,7 +285,7 @@ export function awaitSettled(worker, maxSeconds = 25) {
       const tabs = await chrome.tabs.query({ url: "https://docs.google.com/document/*" });
       for (let i = 0; i < ${maxSeconds}; i++) {
         await new Promise(r => setTimeout(r, 1000));
-        const response = await chrome.tabs.sendMessage(tabs[0].id, { type: "GET_STATUS" });
+        const response = await chrome.tabs.sendMessage(tabs[0].id, { type: "GET_STATUS" }, { frameId: 0 });
         if (!response.status.running) return JSON.stringify(response.status);
       }
       return JSON.stringify({ detail: "STILL RUNNING", running: true });
@@ -294,7 +298,7 @@ export function getStatus(worker) {
     worker,
     `(async () => {
       const tabs = await chrome.tabs.query({ url: "https://docs.google.com/document/*" });
-      const response = await chrome.tabs.sendMessage(tabs[0].id, { type: "GET_STATUS" });
+      const response = await chrome.tabs.sendMessage(tabs[0].id, { type: "GET_STATUS" }, { frameId: 0 });
       return JSON.stringify(response.status);
     })()`
   );
