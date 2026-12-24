@@ -104,7 +104,7 @@ What is Dripwriter Origin?
 Dripwriter Origin is a Microsoft Edge extension that types pasted text into Google Docs, Canvas, the Packback editor, and virtually any text box with realistic human cadence — variable speed, natural typos, false starts, and breaks. It is designed for users who need keystroke simulation on the web, particularly as an accessibility tool for people who find sustained typing difficult or painful.
 
 Does Dripwriter Origin work on any website?
-Yes. Dripwriter Origin types into Google Docs, Microsoft Word on the web, Canvas LMS, the Packback editor (including cross-origin iframes), and virtually any standard textarea, input, or contenteditable field on any site. Google Docs gets the most finely tuned typing engine; everywhere else uses a verified generic insertion path. Native desktop apps, including the desktop version of Word, are not supported because they aren't web pages.
+Yes. Dripwriter Origin types into Google Docs, Microsoft Word on the web, Canvas LMS, the Packback editor (including cross-origin iframes), and virtually any standard textarea, input, or contenteditable field on any site. Google Docs gets the most finely tuned typing engine; everywhere else uses a verified generic insertion path. Native desktop apps are not supported because they aren't web pages.
 
 Does the extension read the page content?
 No. The extension only receives the text you explicitly paste into its popup. It never reads, logs, or transmits the content of your document or the page you're typing into.
@@ -146,7 +146,7 @@ PERMISSIONS EXPLAINED
 
 Storage: Saves your settings (speed, variance, typo rate, break timing) and theme preference locally on your device. Nothing is synced or transmitted externally.
 
-Scripting: Required to register the optional API bridge in the page's main JavaScript world, which exposes the window._dripwriter interface so developers and AI assistants can drive typing programmatically. The bridge is bundled with the extension, activates only on the page you're working in, and makes no external network requests. Also used to find which frame of the page holds the text box you clicked into, and to attach the bundled typing script to tabs that were already open when the extension was installed or updated.
+Scripting: Finds the text box you clicked into, attaches the bundled typing script to tabs that were already open, and registers the optional API bridge that exposes window._dripwriter to developers and AI assistants. All scripts are bundled with the extension and make no external network requests.
 
 Access to all sites: Required to inject the typing script into whatever page you're working on, because the text box you type into can live on any website — a Google Doc, a Canvas assignment, an embedded editor such as Packback (which loads inside a cross-origin iframe), or any standard textarea or contenteditable field. The script only dispatches keystrokes into the field you've clicked into on the page you're actively viewing. The extension never reads, stores, or transmits page content or browsing history, and makes no external network requests.
 
