@@ -91,7 +91,7 @@ const WHERE_IT_WORKS: { name: string; note: string }[] = [
   { name: "Canvas LMS", note: "Assignments, discussions, rich-text fields" },
   { name: "Packback", note: "Including the cross-origin iframe inside Canvas" },
   { name: "Any text box", note: "Standard textarea, input, or contenteditable" },
-  { name: "Word on the web", note: "The contenteditable editor at office.com" },
+  { name: "Word on the web", note: "Multi-paragraph typing, with pause and resume" },
   { name: "Chrome · Edge · Firefox", note: "One codebase, all three browsers" }
 ];
 

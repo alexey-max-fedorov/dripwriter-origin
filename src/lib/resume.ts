@@ -31,3 +31,20 @@ export function settingsForResume(
     text: normalizeResumeText(saved.text)
   };
 }
+
+/**
+ * True when the editor's content before the caret still ends with what a stopped
+ * run typed. Whitespace is ignored: rich editors render it as non-breaking spaces,
+ * padding runs, and block boundaries that never appear as "\n" in the DOM.
+ * Quotes are folded because editors such as Word curl them while you type.
+ */
+export function endsWithTyped(beforeCaret: string, typed: string): boolean {
+  return comparable(beforeCaret).endsWith(comparable(typed));
+}
+
+function comparable(text: string): string {
+  return text
+    .replace(/[\s\u200b\ufeff]+/g, "")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"');
+}

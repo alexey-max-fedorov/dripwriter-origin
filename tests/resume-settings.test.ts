@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  endsWithTyped,
   isResumeTextCompatible,
   normalizeResumeText,
   settingsForResume
@@ -65,5 +66,23 @@ describe("settingsForResume", () => {
     const live = settingsForResume(SAVED, { ...SAVED, text: "nope", wpm: 40 });
     assert.equal(live.text, SAVED.text);
     assert.equal(live.wpm, 40);
+  });
+});
+
+describe("endsWithTyped", () => {
+  it("matches through rich-editor whitespace: nbsp, padding, and lost newlines", () => {
+    assert.equal(endsWithTyped("Hello\u00a0world\u00a0", "Hello world"), true);
+    assert.equal(endsWithTyped("One.Two.", "One.\nTwo."), true);
+    assert.equal(endsWithTyped("intro \u200bHello", "Hello"), true);
+  });
+
+  it("matches quotes the editor curled", () => {
+    assert.equal(endsWithTyped("It\u2019s \u201cfine\u201d", "It's \"fine\""), true);
+  });
+
+  it("rejects edited or missing text", () => {
+    assert.equal(endsWithTyped("Hello wurld", "Hello world"), false);
+    assert.equal(endsWithTyped("", "Hello"), false);
+    assert.equal(endsWithTyped("Hello world, more", "Hello world"), false);
   });
 });

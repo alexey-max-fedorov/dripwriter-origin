@@ -9,7 +9,10 @@ Plasmo framework, Manifest V3, dual Chrome + Firefox builds.
 | `src/popup.tsx` | Popup entry point; thin wrapper around `PopupView` |
 | `src/PopupView.tsx` | Popup React UI (Chrome, Edge, Opera, Firefox) |
 | `src/content.ts` | Content script injected into every tab; owns all typing simulation logic |
-| `src/background.ts` | Service worker; frame targeting |
+| `src/lib/frame-probe.ts` | Popup side of frame targeting: asks every frame for its last focus, attaches the content script where it is missing |
+| `src/lib/harness/` | One harness per editor (`docs`, `word`, `default`), plus shared `dom.ts` helpers |
+| `src/lib/cadence.ts` | Typing rhythm, typos, false starts, breaks (pure) |
+| `src/lib/settings.ts` | `normalizeSettings` — defaults and clamping |
 | `src/contents/bridge.ts` | MAIN-world content script; exposes `window._dripwriter` API when API mode is enabled |
 | `src/types.ts` | Shared types, message protocol, and `DEFAULT_SETTINGS` |
 | `src/popup.css` | All popup/panel styles (Google Fonts, mixer layout, range sliders, themes) |
@@ -42,9 +45,28 @@ position. Changing the text does. Start always means a fresh run and discards
 saved progress. Resume is popup-only — the console bridge contract stays
 start/stop/test/status.
 
-**Limitation:** Resume prefix verification only works on `default` and `word-online`
-harnesses (they read `textContent`). Google Docs uses a canvas renderer so the
-prefix cannot be verified — Resume assumes the document was not manually edited.
+Before continuing, `Harness.holdsTyped` checks that the text before the caret still
+ends with what was typed (whitespace- and quote-insensitive). Word exposes only the
+current paragraph, so only that part is checked. Google Docs renders to a canvas and
+can't be checked at all — Resume assumes the document was not manually edited.
+
+## Frame Targeting
+
+There is no background script of our own. Each frame's content script tracks its own
+last focus in `globalThis.__dripwriterFrame`; the popup reads all of them with
+`chrome.scripting.executeScript` and messages the winner by `frameId`. Start and Test
+go to the most recently focused frame; Stop and status polls follow the running one.
+Do not move this state to the service worker: MV3 kills it after ~30s idle (#119).
+
+## Word on the Web
+
+- Hosts vary by region (`usc-word-edit`, `euc-word-edit`, …). Falling through to the
+  default harness types by pasting, and Word's smart paste spaces out every letter (#136).
+- `#WACViewPanel_EditingElement` holds only the paragraph being edited.
+- Enter must be a synthetic `keydown`; `execCommand("insertParagraph")` desyncs Word.
+- Never empty a paragraph by deleting (`allowsMistakeAtLineStart = false`).
+- **`pnpm dev` builds can't run in Word:** Plasmo's dev-only loading indicator violates
+  Word's Trusted Types policy and kills the content script. Test Word with `pnpm build`.
 
 ## Settings
 
@@ -70,13 +92,12 @@ prefix cannot be verified — Resume assumes the document was not manually edite
 
 - `handleMessage` — dispatcher for all incoming messages
 - `runDripwriter` — main typing loop
-- `typeLiteral` — types a string char-by-char with jitter, typos, detours
+- `typeLiteral` — types a false-start word char-by-char
 - `shouldTakeBreak` / `takeBreak` — pause logic
-- `findDocsTarget` — detects Google Docs iframe vs. contenteditable vs. input
 
 ## Console API (`window._dripwriter`)
 
-When the popup's **Enable API mode** toggle is on, `contents/bridge.ts` (MAIN-world content script) exposes `window._dripwriter` on every open Google Docs tab. `content.ts` (isolated) drives it via `window.postMessage` and gates it via `chrome.storage.local["dripwriterApiMode"]`.
+When the popup's **Enable API mode** toggle is on, `contents/bridge.ts` (MAIN-world content script) exposes `window._dripwriter` in every open tab. `content.ts` (isolated) drives it via `window.postMessage` and gates it via `chrome.storage.local["dripwriterApiMode"]`.
 
 | File | Role |
 |------|------|

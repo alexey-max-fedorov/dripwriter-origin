@@ -11,6 +11,7 @@ import {
   type DripwriterSettings,
   type TypingStatus
 } from "../types";
+import { VERSION } from "../lib/version";
 
 export const config: PlasmoCSConfig = {
   matches: ["<all_urls>"],
@@ -39,13 +40,12 @@ const pending = new Map<string, {
   reject: (error: Error) => void;
 }>();
 
-export const VERSION = "3.2.0";
-
+let nextRequestId = 0;
 let apiVersion = VERSION;
 
 window.addEventListener("message", (event) => {
   if (event.source !== window) return;
-  if (event.origin !== window.location.origin) return;
+  if (event.origin !== window.origin) return;
   const data = event.data;
   if (!data || typeof data !== "object") return;
 
@@ -91,7 +91,7 @@ function createApi(): DripwriterApi {
     extra: Omit<Extract<BridgeRequest, { method: T }>, "source" | "id" | "method">
   ): Promise<BridgeResponse> {
     return new Promise((resolve, reject) => {
-      const id = crypto.randomUUID();
+      const id = `dripwriter-${++nextRequestId}`;
       pending.set(id, { resolve, reject });
       const request = {
         source: BRIDGE_REQUEST_SOURCE,
@@ -99,7 +99,7 @@ function createApi(): DripwriterApi {
         method,
         ...extra
       } as BridgeRequest;
-      window.postMessage(request, window.location.origin);
+      window.postMessage(request, window.origin === "null" ? "*" : window.origin);
     });
   }
 

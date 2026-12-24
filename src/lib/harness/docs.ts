@@ -19,9 +19,9 @@ import {
   DELETE_REJECTED_MESSAGE,
   DOCS_REJECTED_MESSAGE,
   DOCS_STOPPED_MESSAGE,
-  type MutationMethod,
-  waitForChange
+  type MutationMethod
 } from "../insertion.ts";
+import { applyVerified, dispatchKey, tryExec } from "./dom.ts";
 import type { EditableTarget, Harness, HarnessDeps } from "./types.ts";
 
 type DocsMethod = MutationMethod<EditableTarget>;
@@ -56,7 +56,7 @@ const INSERT_METHODS: DocsMethod[] = [
   },
   {
     label: "execCommand",
-    apply: (target, text) => void tryExecInsert(target.doc, text)
+    apply: (target, text) => void tryExec(target.doc, "insertText", text)
   }
 ];
 
@@ -71,7 +71,7 @@ const DELETE_METHODS: DocsMethod[] = [
   },
   {
     label: "execCommand-delete",
-    apply: (target) => void tryExecDelete(target.doc)
+    apply: (target) => void tryExec(target.doc, "delete")
   }
 ];
 
@@ -82,6 +82,14 @@ const NEWLINE_METHODS: DocsMethod[] = [
   },
   ...INSERT_METHODS
 ];
+
+/**
+ * True in the hidden iframe Docs uses as a keystroke buffer. It holds a real
+ * contenteditable, but the document is typed into from the frame that owns it.
+ */
+export function isDocsKeystrokeFrame(): boolean {
+  return Boolean(window.frameElement?.classList.contains("docs-texteventtarget-iframe"));
+}
 
 /**
  * Only the local caret blinks, which distinguishes it from collaborator carets
@@ -110,13 +118,13 @@ export const DIAGNOSTIC_METHODS: DiagnosticMethod[] = [
     description: "iframe execCommand insertText",
     run: () => {
       const doc = getDocsIframeDocument();
-      return doc ? tryExecInsert(doc, "DDD ") : false;
+      return doc ? tryExec(doc, "insertText", "DDD ") : false;
     }
   },
   {
     label: "EEE",
     description: "window execCommand insertText",
-    run: () => tryExecInsert(document, "EEE ")
+    run: () => tryExec(document, "insertText", "EEE ")
   },
   {
     label: "FFF",
@@ -137,6 +145,7 @@ export const DIAGNOSTIC_METHODS: DiagnosticMethod[] = [
 
 export class DocsHarness implements Harness {
   readonly id = "docs";
+  readonly allowsMistakeAtLineStart = true;
 
   /** Insertion method Docs has been observed to accept for text THIS session. */
   private textMethod?: DocsMethod;
@@ -174,7 +183,7 @@ export class DocsHarness implements Harness {
         locked: this.newlineMethod,
         target,
         text,
-        attempt: attemptMutation
+        attempt
       });
 
       if (!winner) {
@@ -203,7 +212,7 @@ export class DocsHarness implements Harness {
         locked,
         target,
         text,
-        attempt: attemptMutation
+        attempt
       });
     }
 
@@ -218,7 +227,7 @@ export class DocsHarness implements Harness {
           locked: this.textMethod,
           target,
           text: text + suffix,
-          attempt: attemptMutation
+          attempt
         });
 
         if (winner) {
@@ -270,7 +279,7 @@ export class DocsHarness implements Harness {
         locked: this.deleteMethod,
         target,
         text: "",
-        attempt: attemptMutation
+        attempt
       });
 
       if (!winner) {
@@ -283,6 +292,11 @@ export class DocsHarness implements Harness {
     }
 
     return deleted;
+  }
+
+  /** Docs paints to <canvas>, so its text can't be read back; trust the caret. */
+  holdsTyped(): boolean {
+    return true;
   }
 
   private requireTarget(lostMessage: string): EditableTarget {
@@ -306,35 +320,9 @@ function getCaretSignature(): string {
   );
 }
 
-/**
- * Resolves true as soon as the caret moves, false if it never does. Deliberately
- * timer-based, not rAF-based: rAF does not fire in a backgrounded tab, and this
- * extension holds a wake lock precisely so it can keep typing while backgrounded.
- */
-async function didCaretAdvance(before: string, timeoutMs = 400): Promise<boolean> {
-  return waitForChange({
-    read: getCaretSignature,
-    before,
-    timeoutMs,
-    now: () => performance.now(),
-    sleep: (ms) =>
-      new Promise<void>((resolve) => {
-        window.setTimeout(resolve, ms);
-      })
-  });
-}
-
 /** Applies a method, then resolves true only if the caret actually moved. */
-async function attemptMutation(method: DocsMethod, target: EditableTarget, text: string) {
-  const before = getCaretSignature();
-
-  try {
-    method.apply(target, text);
-  } catch {
-    return false;
-  }
-
-  return didCaretAdvance(before);
+function attempt(method: DocsMethod, target: EditableTarget, text: string): Promise<boolean> {
+  return applyVerified(() => method.apply(target, text), getCaretSignature, 400);
 }
 
 function findDocsTarget(): EditableTarget | null {
@@ -348,22 +336,6 @@ function findDocsTarget(): EditableTarget | null {
   return null;
 }
 
-function tryExecDelete(doc: Document) {
-  try {
-    return doc.execCommand("delete");
-  } catch {
-    return false;
-  }
-}
-
-function tryExecInsert(doc: Document, text: string) {
-  try {
-    return doc.execCommand("insertText", false, text);
-  } catch {
-    return false;
-  }
-}
-
 function dispatchBackspace(element: HTMLElement | null) {
   if (!element) {
     return false;
@@ -372,15 +344,7 @@ function dispatchBackspace(element: HTMLElement | null) {
   try {
     element.focus({ preventScroll: true });
 
-    element.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Backspace",
-        code: "Backspace",
-        keyCode: 8,
-        which: 8,
-        bubbles: true
-      })
-    );
+    dispatchKey(element, "keydown", "Backspace");
     element.dispatchEvent(
       new InputEvent("beforeinput", {
         bubbles: true,
@@ -394,15 +358,7 @@ function dispatchBackspace(element: HTMLElement | null) {
         inputType: "deleteContentBackward"
       })
     );
-    element.dispatchEvent(
-      new KeyboardEvent("keyup", {
-        key: "Backspace",
-        code: "Backspace",
-        keyCode: 8,
-        which: 8,
-        bubbles: true
-      })
-    );
+    dispatchKey(element, "keyup", "Backspace");
 
     return true;
   } catch {
@@ -418,15 +374,7 @@ function dispatchDocsEnter(element: HTMLElement | null) {
   try {
     element.focus({ preventScroll: true });
 
-    element.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Enter",
-        code: "Enter",
-        keyCode: 13,
-        which: 13,
-        bubbles: true
-      })
-    );
+    dispatchKey(element, "keydown", "Enter");
     element.dispatchEvent(
       new InputEvent("beforeinput", {
         bubbles: true,
@@ -440,15 +388,7 @@ function dispatchDocsEnter(element: HTMLElement | null) {
         inputType: "insertParagraph"
       })
     );
-    element.dispatchEvent(
-      new KeyboardEvent("keyup", {
-        key: "Enter",
-        code: "Enter",
-        keyCode: 13,
-        which: 13,
-        bubbles: true
-      })
-    );
+    dispatchKey(element, "keyup", "Enter");
 
     return true;
   } catch {

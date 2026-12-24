@@ -275,3 +275,7 @@ describe("cascadeUntilVerified", () => {
     assert.deepEqual(seen, [["doc", "Z"]]);
   });
 });
+
+it("buildWhitespacePairSuffix keeps an emoji whole", () => {
+  assert.equal(buildWhitespacePairSuffix("😀 ok"), "😀");
+});
