@@ -21,7 +21,7 @@ Writers, students, content creators, and demo authors who want pre-prepared text
 
 ## Key facts
 
-- Version: 3.1.0 (v3.1 — adds Microsoft Word Online support, pause/resume for stopped runs)
+- Version: 3.3.0 (v3.3 — reliable text box detection on any site, multi-paragraph typing in Microsoft Word Online, line breaks in rich text editors)
 - License: Dripwriter Origin License (Deskview-style noncommercial; commercial requires separate license)
 - Price: Free for noncommercial use — no paid tiers, no subscription, no account, no OAuth
 - Supported browsers: Chrome, Microsoft Edge, Firefox

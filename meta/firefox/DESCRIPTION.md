@@ -71,7 +71,7 @@ All settings persist automatically. Your configuration is saved locally and rest
 
 **COMPATIBLE WITH**
 
-Google Docs, Canvas LMS, the Packback editor (including embedded cross-origin iframes), and virtually any standard textarea, input, or contenteditable field on any website. Google Docs has the most finely tuned typing engine; other sites use a verified generic insertion path.
+Google Docs, Microsoft Word on the web, Canvas LMS, the Packback editor (including embedded cross-origin iframes), and virtually any standard textarea, input, or contenteditable field on any website. Google Docs has the most finely tuned typing engine; other sites use a verified generic insertion path.
 
 
 **PRIVACY**
@@ -85,7 +85,7 @@ _What is Dripwriter Origin?_
 Dripwriter Origin is a Firefox add-on that types pasted text into Google Docs, Canvas, the Packback editor, and virtually any text box with realistic human cadence — variable speed, natural typos, false starts, and breaks. It is designed for users who need keystroke simulation on the web, particularly as an accessibility tool for people who find sustained typing difficult or painful.
 
 _Does Dripwriter Origin work on any website?_
-Yes. Dripwriter Origin types into Google Docs, Canvas LMS, the Packback editor (including cross-origin iframes), and virtually any standard textarea, input, or contenteditable field on any site. Google Docs gets the most finely tuned typing engine; everywhere else uses a verified generic insertion path. Native desktop apps like Microsoft Word are not supported because they aren't web pages.
+Yes. Dripwriter Origin types into Google Docs, Microsoft Word on the web, Canvas LMS, the Packback editor (including cross-origin iframes), and virtually any standard textarea, input, or contenteditable field on any site. Google Docs gets the most finely tuned typing engine; everywhere else uses a verified generic insertion path. Native desktop apps, including the desktop version of Word, are not supported because they aren't web pages.
 
 _Does the extension read the page content?_
 No. The extension only receives the text you explicitly paste into its popup. It never reads, logs, or transmits the content of your document or the page you're typing into.
@@ -121,7 +121,7 @@ Yes, for personal and noncommercial use. Commercial use requires a separate lice
 **PERMISSIONS EXPLAINED**
 
 - **Storage:** Saves your settings (speed, variance, typo rate, break timing) and theme preference locally on your device. Nothing is synced or transmitted externally.
-- **Scripting:** Required to register the optional API bridge in the page's main JavaScript world, which exposes the window._dripwriter interface so developers and AI assistants can drive typing programmatically. The bridge is bundled with the extension, activates only on the page you're working in, and makes no external network requests.
+- **Scripting:** Required to register the optional API bridge in the page's main JavaScript world, which exposes the window._dripwriter interface so developers and AI assistants can drive typing programmatically. The bridge is bundled with the extension, activates only on the page you're working in, and makes no external network requests. Also used to find which frame of the page holds the text box you clicked into, and to attach the bundled typing script to tabs that were already open when the extension was installed or updated.
 - **Access to all sites:** Required to inject the typing script into whatever page you're working on, because the text box you type into can live on any website — a Google Doc, a Canvas assignment, an embedded editor such as Packback (which loads inside a cross-origin iframe), or any standard textarea or contenteditable field. The script only dispatches keystrokes into the field you've clicked into on the page you're actively viewing. The extension never reads, stores, or transmits page content or browsing history, and makes no external network requests.
 
 

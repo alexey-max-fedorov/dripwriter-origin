@@ -9,7 +9,9 @@ Two targets: a Plasmo browser extension and a Next.js marketing website.
 - `src/popup.tsx` — popup UI wrapper; imports `PopupView`
 - `src/PopupView.tsx` — popup UI component
 - `src/content.ts` — content script; handles all typing simulation
-- `src/background.ts` — service worker; frame targeting
+- `src/lib/frame-probe.ts` — popup-side frame targeting (which frame gets typed into)
+- `src/lib/harness/` — one harness per editor: Google Docs, Word on the web, everything else
+- `src/lib/cadence.ts` — typing rhythm, typos, false starts, breaks (pure, unit-tested)
 - `src/types.ts` — shared types and `DEFAULT_SETTINGS`
 
 Dev: `pnpm dev` | Build: `pnpm build` | Firefox: `pnpm build:firefox` | Package (zip): `pnpm package`

@@ -2,4 +2,6 @@ The scripting permission is required to register a bridge script that runs in th
 
 This API enables Dripwriter Origin's developer and AI-integration feature. Scripts in the browser console or AI agent tool-use flows can call window._dripwriter.start(), .stop(), .status(), and .test() to control typing sessions programmatically on the page the user is working in.
 
-No arbitrary or remote code injection occurs. The bridge script is bundled with the extension and fixed at install time. It does not read page content, access user data, or communicate with any external server.
+The same permission is used when the user opens the popup. The extension asks each frame of the active tab whether it holds the text box the user clicked into, so typing goes to the right place, and attaches its own bundled content script to frames that lack it — for example, tabs that were already open when the extension was installed or updated.
+
+No arbitrary or remote code injection occurs. Every injected script is bundled with the extension and fixed at install time. These scripts do not collect page content, access user data, or communicate with any external server.

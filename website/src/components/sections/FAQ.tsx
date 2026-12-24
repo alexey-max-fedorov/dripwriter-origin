@@ -23,7 +23,7 @@ const faqs = [
   },
   {
     q: "Does Dripwriter Origin work in Microsoft Word?",
-    a: "It works in any web-based text box, so Microsoft Word on the web (the contenteditable editor at office.com) works. Native desktop Word does not, because it isn't a web page and has no text field the extension can reach. Google Docs remains the most polished experience, but Canvas, Packback, and most standard textareas and contenteditable fields work too."
+    a: "It works in any web-based text box, so Microsoft Word on the web works, including multi-paragraph text and pausing and resuming a run. Native desktop Word does not, because it isn't a web page and has no text field the extension can reach. Google Docs remains the most polished experience, but Canvas, Packback, and most standard textareas and contenteditable fields work too."
   }
 ];
 
