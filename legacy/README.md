@@ -2,14 +2,14 @@
 
 A Next.js marketing website for Dripwriter Origin, the cross-browser extension that types pasted text with human-like cadence.
 
-Deployed to **[dripwriter.org](https://dripwriter.org)** on GitHub Pages.
+Deployed to **[dripwriter.org](https://dripwriter.org)** on Cloudflare Pages.
 
 ## Quick Start
 
 ### Development
 
 ```bash
-cd website
+cd legacy
 pnpm install
 pnpm dev
 ```
@@ -23,12 +23,12 @@ pnpm build
 pnpm start
 ```
 
-Builds the static export to `website/out`.
+Builds the static export to `legacy/out`.
 
 ## Project Structure
 
 ```
-website/
+legacy/
 ├── src/
 │   ├── app/                    # Next.js App Router pages
 │   │   ├── page.tsx           # Home (/)
@@ -96,7 +96,7 @@ pnpm typecheck  # Run TypeScript type checking
 
 ## Version Management
 
-The website version is managed by the root-level `bump-version.sh` script, which automatically syncs the version across multiple files including `website/package.json` and `src/lib/version.ts`.
+The website version is managed by the root-level `bump-version.sh` script, which automatically syncs the version across multiple files including `legacy/package.json` and `src/lib/version.ts`.
 
 Example:
 ```bash
@@ -105,7 +105,7 @@ Example:
 
 ## Deployment
 
-The website is a static export deployed to GitHub Pages by `.github/workflows/deploy-website.yml` on every push to master that touches `website/`.
+The website is a static export deployed to Cloudflare Pages on every push to master that touches `legacy/`. Build settings are in `cloudflare/README.md`.
 
 ### Environment & Features
 

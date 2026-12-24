@@ -1,7 +1,7 @@
 # Cloudflare setup for dripwriter.org
 
 - DNS is hosted on Cloudflare (Free plan); registrar is Namecheap with custom nameservers pointing at Cloudflare.
-- Apex `A` records (GitHub Pages IPs) and `www` CNAME are DNS-only (not proxied) so GitHub Pages issues the cert and handles www -> apex.
+- The apex serves the Pages project `dripwriter-legacy` (see below). `www` redirects to the apex with a redirect rule.
 - `chrome`, `edge`, `firefox`, `extension` are proxied dummy `A 192.0.2.1` records; the Worker `dripwriter-redirects` (`redirects-worker.js`) is bound by per-host routes `<sub>.dripwriter.org/*` and returns 301.
 
 | Host | Destination |
@@ -12,3 +12,19 @@
 | extension.dripwriter.org | Chrome Web Store listing |
 
 Full destinations are in `redirects-worker.js`. Deploy: PUT `/accounts/{id}/workers/scripts/dripwriter-redirects` (module, main_module `index.js`).
+
+## Pages project: dripwriter-legacy
+
+Serves `legacy/` at dripwriter.org. Connected to this GitHub repo: a push to `master` that touches `legacy/` deploys to production, and other branches get a preview URL.
+
+| Setting | Value |
+|---|---|
+| Root directory | repo root (the pnpm lockfile lives there) |
+| Build command | `pnpm install --frozen-lockfile --filter dripwriter-origin-website && pnpm --filter dripwriter-origin-website build` |
+| Output directory | `legacy/out` |
+| Watch paths | `legacy/*` |
+| Environment | `NODE_VERSION=22`, `PNPM_VERSION=12.30.1`, `SKIP_DEPENDENCY_INSTALL=1` |
+
+## Redirect rules
+
+`support`, `contact`, `gh`, `github`, `privacy`, `api`, `ai` and `www` are proxied records handled by Single Redirect rules in the Cloudflare dashboard (Rules > Redirect Rules).

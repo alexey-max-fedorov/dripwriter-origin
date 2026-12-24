@@ -24,7 +24,7 @@
   "exclude": [
     "node_modules",
     "build",
-    "website",
+    "legacy",
     "meta",
     ".claude",
     "redirect"

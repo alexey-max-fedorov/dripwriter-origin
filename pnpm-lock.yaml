@@ -34,7 +34,7 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
-  website:
+  legacy:
     dependencies:
       clsx:
         specifier: ^2.1.1

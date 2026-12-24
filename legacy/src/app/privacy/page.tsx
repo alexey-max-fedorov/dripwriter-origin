@@ -40,7 +40,7 @@ const sections = [
   },
   {
     heading: "Website Hosting",
-    body: "The marketing website at dripwriter.org is a static site hosted on GitHub Pages behind Cloudflare. It sets no cookies and collects no personal information. It uses Cloudflare Web Analytics, a cookieless, privacy-first service that reports aggregate page views and basic performance metrics without fingerprinting visitors or tracking them across sites. As with any web host, GitHub may process standard request data (such as IP addresses) under its own privacy policy; that processing is outside the control of Dripwriter Origin. This applies only to the website — the installed browser extension still makes zero network requests."
+    body: "The marketing website at dripwriter.org is a static site hosted on Cloudflare Pages. It sets no cookies and collects no personal information. It uses Cloudflare Web Analytics, a cookieless, privacy-first service that reports aggregate page views and basic performance metrics without fingerprinting visitors or tracking them across sites. As with any web host, Cloudflare may process standard request data (such as IP addresses) under its own privacy policy; that processing is outside the control of Dripwriter Origin. This applies only to the website — the installed browser extension still makes zero network requests."
   },
   {
     heading: "Browser Web Store Analytics",
