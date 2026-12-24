@@ -57,7 +57,7 @@ const STORY: { k: string; h: string; p: string }[] = [
   {
     k: "03",
     h: "So they sent a lawyer.",
-    p: "Not a better product. Not a lower price. A cease-and-desist over the word “Dripwriter” — demanding I hand over my domain, delete my repository, scrub my commit history, and pull the extension from every store. Over a trademark that isn’t even registered. I declined."
+    p: "Not a better product. Not a lower price. A cease-and-desist over the word “Dripwriter” — demanding I hand over my domain, delete my repository, scrub my commit history, and pull the extension from every store. Over a trademark that, at time of writing (August 2026), wasn’t even registered. I declined."
   }
 ];
 
@@ -82,8 +82,8 @@ const DEMANDS: string[] = [
 
 const MOVES: { h: string; p: string }[] = [
   {
-    h: "The mark isn’t registered.",
-    p: "USPTO Application No. 99/779938 is still pending. That means common-law rights at most — narrow, and limited to where they actually operate. There is no nationwide exclusivity to enforce."
+    h: "The mark wasn’t registered at time of writing.",
+    p: "At time of writing (August 2026), USPTO Application No. 99/779938 was still pending. That meant common-law rights at most — narrow, and limited to where they actually operated. There was no nationwide exclusivity to enforce."
   },
   {
     h: "Nobody is confused.",
@@ -526,7 +526,7 @@ export default function Mogged() {
                 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-white mb-4 leading-tight"
                 style={{ fontFamily: "var(--font-playfair-display)" }}
               >
-                An unregistered mark, a weak case, and a naming convention older than their company.
+                At time of writing (August 2026): an unregistered mark, a weak case, and a naming convention older than their company.
               </h2>
               <p className="text-[#a0a0a0] text-base leading-relaxed max-w-2xl mb-12">
                 None of this is bravado — it’s the law. Here’s the response, in four moves.

@@ -41,7 +41,7 @@ const jsonLd = {
       "@id": "https://dripwriter.org/mogged#article",
       headline: "Mogged — The Dripwriter Cease-and-Desist, Answered",
       description:
-        "Dripwriter Origin, a free and open-source browser extension, received a cease-and-desist over its name from the separate commercial paid Dripwriter service. This is the response: the unregistered mark, the absence of confusion, the open-source 'Origin' naming convention, and nominative fair use — alongside a feature-by-feature comparison.",
+        "Dripwriter Origin, a free and open-source browser extension, received a cease-and-desist over its name from the separate commercial paid Dripwriter service. This is the response: the mark being unregistered at time of writing (August 2026), the absence of confusion, the open-source 'Origin' naming convention, and nominative fair use — alongside a feature-by-feature comparison.",
       datePublished: "2026-08-29",
       dateModified: "2026-08-29",
       author: { "@type": "Person", name: "Alexey Fedorov" },
