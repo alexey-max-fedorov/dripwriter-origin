@@ -56,7 +56,7 @@ The packaged `*.zip` files in `build/` are tracked in git; the unpacked `build/<
 
 ## Marketing site
 
-A Next.js marketing site lives in [`website/`](./website) and deploys to `dripwriter.org`.
+A Next.js marketing site lives in [`legacy/`](./legacy) and deploys to `dripwriter.org` on Cloudflare Pages.
 
 ## License
 

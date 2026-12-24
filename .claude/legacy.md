@@ -1,6 +1,6 @@
-# Website Architecture
+# Legacy Website Architecture (dripwriter.org)
 
-Next.js App Router (`website/`). Static export (`output: "export"`) deployed to GitHub Pages via `.github/workflows/deploy-website.yml`; custom domain via `public/CNAME`.
+Next.js App Router (`legacy/`). Static export (`output: "export"`) deployed to Cloudflare Pages on every push to master that touches `legacy/`. Build settings are in `cloudflare/README.md`.
 
 ## Routes
 

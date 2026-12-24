@@ -18,13 +18,13 @@ updates:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
-  # website
+  # legacy website (dripwriter.org)
   - package-ecosystem: "npm"
-    directory: "/website"
+    directory: "/legacy"
     schedule:
       interval: "weekly"
     commit-message:
-      prefix: "[website]"
+      prefix: "[legacy]"
     assignees:
       - "alexey-max-fedorov"
     ignore:
