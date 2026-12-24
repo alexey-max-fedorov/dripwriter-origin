@@ -9,7 +9,7 @@
 export const MOGGED_FAQ: { q: string; a: string }[] = [
   {
     q: "Did Dripwriter Origin get sued?",
-    a: "No. Dripwriter Origin received a cease-and-desist letter — a demand letter from a law firm, not a lawsuit. No case has been filed. The mark in question is unregistered: USPTO Application No. 99/779938 is still pending, so the sender holds at most limited common-law rights, not a federal registration."
+    a: "No. Dripwriter Origin received a cease-and-desist letter — a demand letter from a law firm, not a lawsuit. At time of writing (August 2026), no case had been filed and the mark in question was unregistered: USPTO Application No. 99/779938 was still pending, so the sender held at most limited common-law rights, not a federal registration."
   },
   {
     q: "Is Dripwriter Origin affiliated with the commercial Dripwriter service?",
@@ -25,7 +25,7 @@ export const MOGGED_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Did Dripwriter Origin comply with the cease-and-desist?",
-    a: "No. The domain stays, the repository stays, the extension stays, and the name stays. A formal written response was sent declining every demand — citing the unregistered mark, the absence of any likelihood of confusion, the open-source “Origin” naming convention, and nominative fair use."
+    a: "No. The domain stays, the repository stays, the extension stays, and the name stays. A formal written response was sent declining every demand — citing the mark being unregistered at time of writing (August 2026), the absence of any likelihood of confusion, the open-source “Origin” naming convention, and nominative fair use."
   },
   {
     q: "Does the commercial Dripwriter have a free tier?",
