@@ -6,8 +6,8 @@
 //
 // See tests/integration/README.md for setup.
 
-export const CDP_URL = process.env.DRIPWRITER_CDP_URL ?? "http://localhost:9224";
-export const EXT_NAME = "Dripwriter Origin";
+export const CDP_URL = process.env.CLANKWRITER_CDP_URL ?? "http://localhost:9224";
+export const EXT_NAME = "Clankwriter";
 
 export async function getTargets() {
   const response = await fetch(`${CDP_URL}/json/list`, { signal: AbortSignal.timeout(3000) });
@@ -24,11 +24,26 @@ export async function findTargets() {
   }
 
   const page = targets.find((t) => t.type === "page" && t.url.includes("/document/d/"));
-  const worker = targets.find(
+  const worker = await findWorker(targets);
+
+  return page && worker ? { page, worker } : null;
+}
+
+/** Every Plasmo extension uses the same worker path, so the name decides which is ours. */
+async function findWorker(targets) {
+  const workers = targets.filter(
     (t) => t.type === "service_worker" && t.url.includes("/static/background/index.js")
   );
 
-  return page && worker ? { page, worker } : null;
+  for (const worker of workers) {
+    const client = connect(worker.webSocketDebuggerUrl);
+    await client.ready;
+    const name = await evaluate(client, "chrome.runtime.getManifest().name");
+    client.close();
+    if (name === EXT_NAME) return worker;
+  }
+
+  return null;
 }
 
 export function connect(wsUrl) {
@@ -95,7 +110,7 @@ export async function waitForEditor(page) {
 }
 
 /**
- * Finds every live Dripwriter isolated world.
+ * Finds every live Clankwriter isolated world.
  *
  * Isolated worlds are per-FRAME, so the about:blank `docs-texteventtarget-iframe`
  * has its own realm with its own EventTarget.prototype. That realm owns the element
@@ -270,7 +285,7 @@ export function startTyping(worker, settings) {
     `(async () => {
       const tabs = await chrome.tabs.query({ url: "https://docs.google.com/document/*" });
       const response = await chrome.tabs.sendMessage(tabs[0].id, {
-        type: "START_DRIP", payload: ${JSON.stringify(settings)}
+        type: "START_TYPING", payload: ${JSON.stringify(settings)}
       }, { frameId: 0 });
       return JSON.stringify(response.status);
     })()`

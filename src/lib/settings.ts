@@ -1,7 +1,7 @@
-import { DEFAULT_SETTINGS, type DripwriterSettings } from "../types.ts";
+import { DEFAULT_SETTINGS, type ClankwriterSettings } from "../types.ts";
 
 /** Fills gaps and clamps every knob: API callers can pass anything at all. */
-export function normalizeSettings(settings: Partial<DripwriterSettings>): DripwriterSettings {
+export function normalizeSettings(settings: Partial<ClankwriterSettings>): ClankwriterSettings {
   const merged = { ...DEFAULT_SETTINGS, ...settings };
   const breakMinSeconds = clampInt(merged.breakMinSeconds, 3, 60);
 

@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   API_MODE_STORAGE_KEY,
   DEFAULT_SETTINGS,
-  type DripwriterMessage,
-  type DripwriterResponse,
-  type DripwriterSettings,
+  type ClankwriterMessage,
+  type ClankwriterResponse,
+  type ClankwriterSettings,
   type TypingStatus
 } from "./types";
 import { findTargetFrame } from "~/lib/frame-probe";
+import { migrateLegacyStorage, readStored } from "~/lib/storage";
 import { VERSION_TAG } from "~/lib/version";
 
 type StatusState = "idle" | "running" | "error" | "done";
@@ -18,9 +19,9 @@ function stateForStatus(status: TypingStatus, settled: StatusState): StatusState
   return status.running ? "running" : settled;
 }
 
-const TITLE = "Dripwriter Origin";
-const TITLE_SPLIT = 10;
-const THEME_KEY = "dripwriterTheme";
+const TITLE = "Clankwriter";
+const TITLE_SPLIT = "Clank".length;
+const THEME_KEY = "clankwriterTheme";
 
 function MixRow({ id, label, unit, min, max, step = 1, value, onChange }: {
   id: string; label: string; unit: string;
@@ -52,10 +53,10 @@ function MixRow({ id, label, unit, min, max, step = 1, value, onChange }: {
   );
 }
 
-const STORAGE_KEY = "dripwriterSettings";
+const STORAGE_KEY = "clankwriterSettings";
 
 export default function PopupView() {
-  const [settings, setSettings] = useState<DripwriterSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<ClankwriterSettings>(DEFAULT_SETTINGS);
   const [statusDetail, setStatusDetail] = useState<string>(
     "Idle. Click into any text box, then press Start."
   );
@@ -68,17 +69,15 @@ export default function PopupView() {
   const [apiMode, setApiMode] = useState<boolean>(false);
   const apiModeLoaded = useRef(false);
 
+  useEffect(() => void migrateLegacyStorage(), []);
+
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      const stored = (await chrome.storage.local.get({ dripwriterSettings: DEFAULT_SETTINGS })) as {
-        dripwriterSettings?: Partial<DripwriterSettings>;
-      };
-
-      const merged: DripwriterSettings = {
+      const merged: ClankwriterSettings = {
         ...DEFAULT_SETTINGS,
-        ...stored.dripwriterSettings
+        ...(await readStored<Partial<ClankwriterSettings>>(STORAGE_KEY, {}))
       };
 
       if (merged.breakMaxSeconds < merged.breakMinSeconds) {
@@ -103,8 +102,8 @@ export default function PopupView() {
   }, [settings]);
 
   useEffect(() => {
-    chrome.storage.local.get({ [THEME_KEY]: "dark" }).then(r => {
-      setTheme((r[THEME_KEY] as "dark" | "light") || "dark");
+    readStored<"dark" | "light">(THEME_KEY, "dark").then(stored => {
+      setTheme(stored);
       themeLoaded.current = true;
     });
   }, []);
@@ -116,8 +115,8 @@ export default function PopupView() {
   }, [theme]);
 
   useEffect(() => {
-    chrome.storage.local.get({ [API_MODE_STORAGE_KEY]: false }).then(r => {
-      setApiMode(Boolean(r[API_MODE_STORAGE_KEY]));
+    readStored(API_MODE_STORAGE_KEY, false).then(enabled => {
+      setApiMode(enabled);
       apiModeLoaded.current = true;
     });
   }, []);
@@ -148,9 +147,9 @@ export default function PopupView() {
 
   const sendToActiveTab = useCallback(
     async (
-      message: DripwriterMessage,
+      message: ClankwriterMessage,
       reportErrors = true
-    ): Promise<DripwriterResponse | null> => {
+    ): Promise<ClankwriterResponse | null> => {
       const fail = (detail: string) => {
         if (!reportErrors) return;
         setStatusDetail(detail);
@@ -165,13 +164,13 @@ export default function PopupView() {
       }
 
       // Start and Test go where the user last clicked; the rest follow the run.
-      const followsRun = message.type === "STOP_DRIP" || message.type === "GET_STATUS";
+      const followsRun = message.type === "STOP_TYPING" || message.type === "GET_STATUS";
       let frameId: number | null;
 
       try {
         frameId = await findTargetFrame(tab.id, followsRun);
       } catch {
-        fail("Dripwriter Origin can't run on this page. Try it on a regular website.");
+        fail("Clankwriter can't run on this page. Try it on a regular website.");
         return null;
       }
 
@@ -181,7 +180,7 @@ export default function PopupView() {
       }
 
       try {
-        return (await chrome.tabs.sendMessage(tab.id, message, { frameId })) as DripwriterResponse;
+        return (await chrome.tabs.sendMessage(tab.id, message, { frameId })) as ClankwriterResponse;
       } catch {
         fail("Reload the page so the extension can attach, then try again.");
         return null;
@@ -206,7 +205,7 @@ export default function PopupView() {
     return () => clearInterval(id);
   }, [statusState, refreshStatus]);
 
-  const showOutcome = (response: DripwriterResponse) => {
+  const showOutcome = (response: ClankwriterResponse) => {
     setStatusDetail(response.error ?? response.status.detail);
     setStatusState(response.ok ? stateForStatus(response.status, "done") : "error");
   };
@@ -229,7 +228,7 @@ export default function PopupView() {
 
       setResumable(false);
 
-      const response = await sendToActiveTab({ type: "START_DRIP", payload });
+      const response = await sendToActiveTab({ type: "START_TYPING", payload });
       if (!response) return;
 
       showOutcome(response);
@@ -242,7 +241,7 @@ export default function PopupView() {
   );
 
   const onStop = useCallback(async () => {
-    const response = await sendToActiveTab({ type: "STOP_DRIP" });
+    const response = await sendToActiveTab({ type: "STOP_TYPING" });
     if (!response) {
       setStatusDetail("Stopped locally.");
       setStatusState("idle");
@@ -255,7 +254,7 @@ export default function PopupView() {
   }, [sendToActiveTab]);
 
   const onResume = useCallback(async () => {
-    const response = await sendToActiveTab({ type: "RESUME_DRIP", payload: { ...settings } });
+    const response = await sendToActiveTab({ type: "RESUME_TYPING", payload: { ...settings } });
     if (!response) return;
 
     showOutcome(response);
@@ -277,7 +276,7 @@ export default function PopupView() {
     if (response.ok) window.close();
   }, [sendToActiveTab]);
 
-  const update = <K extends keyof DripwriterSettings>(key: K, value: DripwriterSettings[K]) => {
+  const update = <K extends keyof ClankwriterSettings>(key: K, value: ClankwriterSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -301,7 +300,7 @@ export default function PopupView() {
           <li>Paste text</li>
           <li>Click where you want to type</li>
           <li>Hit <kbd>START</kbd></li>
-          <li>Let the extension type it naturally, indistinguishable from a human.</li>
+          <li>Watch it type like a person, typos and all</li>
         </ol>
       </header>
 
@@ -382,7 +381,7 @@ export default function PopupView() {
       </form>
 
       <footer className="popup-footer">
-        <span className="footer-brand">Dripwriter Origin</span>
+        <span className="footer-brand">Clankwriter</span>
         <span className="popup-version">{VERSION_TAG}</span>
       </footer>
 
@@ -401,7 +400,7 @@ export default function PopupView() {
           />
         </label>
         <p className="api-toggle__hint">
-          Exposes <code>window._dripwriter</code> on the active page. Active immediately — no reload needed.
+          Exposes <code>window._clankwriter</code> on the active page. Active immediately — no reload needed.
         </p>
       </div>
     </main>

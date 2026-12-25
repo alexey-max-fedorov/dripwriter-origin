@@ -1,4 +1,4 @@
-import type { DripwriterSettings } from "../types";
+import type { ClankwriterSettings } from "../types";
 
 /** Resume positions are counted against LF-normalized text. */
 export function normalizeResumeText(text: string): string {
@@ -13,7 +13,7 @@ export function isResumeTextCompatible(payloadText: string, savedText: string): 
   return normalizeResumeText(payloadText) === normalizeResumeText(savedText);
 }
 
-export type ResumePayload = { text: string } & Partial<DripwriterSettings>;
+export type ResumePayload = { text: string } & Partial<ClankwriterSettings>;
 
 /**
  * Knobs come from the popup when it sends them, so a settings change after
@@ -22,9 +22,9 @@ export type ResumePayload = { text: string } & Partial<DripwriterSettings>;
  * run's own settings continue unchanged.
  */
 export function settingsForResume(
-  saved: DripwriterSettings,
+  saved: ClankwriterSettings,
   payload: ResumePayload | undefined
-): DripwriterSettings {
+): ClankwriterSettings {
   return {
     ...saved,
     ...(payload ?? {}),

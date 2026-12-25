@@ -33,7 +33,7 @@ describe("typing against a live Google Doc", { concurrency: 1 }, () => {
   before(async () => {
     const targets = await findTargets();
     if (!targets) {
-      unavailable = "no debuggable browser with a Google Doc tab + Dripwriter loaded";
+      unavailable = "no debuggable browser with a Google Doc tab + Clankwriter loaded";
       return;
     }
 

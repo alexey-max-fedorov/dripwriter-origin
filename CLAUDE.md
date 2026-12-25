@@ -1,6 +1,6 @@
-# Dripwriter Origin
+# Clankwriter
 
-Two targets: a Plasmo browser extension and a Next.js marketing website (`legacy/`, live on dripwriter.org).
+Two targets: a Plasmo browser extension and a Next.js marketing website (`legacy/`, live on clankwriter.com).
 
 ## Version Bump
 `./bump-version.sh <version>` — syncs version across all 4 version files at once.
@@ -16,6 +16,15 @@ Two targets: a Plasmo browser extension and a Next.js marketing website (`legacy
 
 Dev: `pnpm dev` | Build: `pnpm build` | Firefox: `pnpm build:firefox` | Package (zip): `pnpm package`
 → See `.claude/extension.md`
+
+## Website Routes (Next.js App Router — `website/`, live on clankwriter.com)
+- `/` → `src/app/page.tsx`
+- `/api`, `/privacy`, `/license` → rendered from `meta/api/reference.md`, `meta/PRIVACY_POLICY.md` and `LICENSE`; edit those files, not the pages
+- `/ai` → `src/app/ai/page.tsx`
+
+The home page demo imports the extension's `src/lib/cadence.ts`, so typing changes show up there too.
+
+Dev: `cd website && pnpm dev`
 
 ## Legacy Website Routes (Next.js App Router — `legacy/`)
 - `/` → `src/app/page.tsx`

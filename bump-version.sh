@@ -19,10 +19,10 @@ node -e "
   fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + '\n');
 "
 
-# Update legacy/package.json
+# Update website/package.json
 node -e "
   const fs = require('fs');
-  const p = '$ROOT/legacy/package.json';
+  const p = '$ROOT/website/package.json';
   const pkg = JSON.parse(fs.readFileSync(p, 'utf8'));
   pkg.version = '$NEW_VERSION';
   fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + '\n');
@@ -32,12 +32,12 @@ node -e "
 sed -i '' "s/^export const VERSION = \".*\";/export const VERSION = \"$NEW_VERSION\";/" \
   "$ROOT/src/lib/version.ts"
 
-# Update legacy/src/lib/version.ts (legacy website UI)
+# Update website/src/lib/version.ts (website UI)
 sed -i '' "s/^export const VERSION = \".*\";/export const VERSION = \"$NEW_VERSION\";/" \
-  "$ROOT/legacy/src/lib/version.ts"
+  "$ROOT/website/src/lib/version.ts"
 
 echo "✓ Bumped to v$NEW_VERSION"
 echo "  → package.json"
-echo "  → legacy/package.json"
+echo "  → website/package.json"
 echo "  → src/lib/version.ts"
-echo "  → legacy/src/lib/version.ts"
+echo "  → website/src/lib/version.ts"

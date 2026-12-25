@@ -3,7 +3,7 @@
  * of their inputs plus an injectable random source, so all of it is unit-testable.
  */
 
-import type { DripwriterSettings } from "../types.ts";
+import type { ClankwriterSettings } from "../types.ts";
 
 type Random = () => number;
 
@@ -32,7 +32,7 @@ export function characterAt(text: string, index: number): string {
 
 export function charDelay(
   char: string,
-  settings: DripwriterSettings,
+  settings: ClankwriterSettings,
   random: Random = Math.random
 ): number {
   const baseDelay = 60000 / (settings.wpm * 5);
@@ -48,7 +48,7 @@ export function charDelay(
 
 export function shouldMistype(
   char: string,
-  settings: DripwriterSettings,
+  settings: ClankwriterSettings,
   random: Random = Math.random
 ): boolean {
   return /[a-zA-Z,./]/.test(char) && random() < settings.typoRate / 100;
@@ -65,7 +65,7 @@ export function getNearbyTypo(char: string, random: Random = Math.random): strin
 }
 
 export function computeBreakThreshold(
-  settings: DripwriterSettings,
+  settings: ClankwriterSettings,
   random: Random = Math.random
 ): number {
   const variance = settings.breakFrequencyVariance / 100;

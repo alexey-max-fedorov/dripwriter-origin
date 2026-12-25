@@ -1,11 +1,11 @@
-TESTING INSTRUCTIONS — Dripwriter Origin
+TESTING INSTRUCTIONS — Clankwriter
 
 READ FIRST: the extension types where YOUR CURSOR is. Click inside a text box before pressing Start. If no text box was clicked, the popup asks you to click one and nothing is typed. No account or credentials are needed for the extension itself.
 
 QUICK TEST (no sign-in)
 1. Open any page with a plain text box, such as a site with a multi-line text area.
 2. Click inside the text box so the cursor blinks.
-3. Click the Dripwriter Origin toolbar icon to open the popup.
+3. Click the Clankwriter toolbar icon to open the popup.
 4. Paste a sentence or two into "Text to type", then click Start.
 5. After a 3-second countdown, the text is typed character by character at a natural pace.
 6. Reopen the popup and click Stop. Typing halts, and Resume continues from the same place.

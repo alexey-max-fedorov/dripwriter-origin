@@ -4,7 +4,7 @@ import { waitForChange } from "../insertion.ts";
 
 /**
  * Timer-based rather than requestAnimationFrame-based: rAF does not fire in a
- * backgrounded tab, where Dripwriter is expected to keep typing.
+ * backgrounded tab, where Clankwriter is expected to keep typing.
  */
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));

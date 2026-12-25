@@ -7,9 +7,9 @@ import {
   normalizeResumeText,
   settingsForResume
 } from "../src/lib/resume.ts";
-import { DEFAULT_SETTINGS, type DripwriterSettings } from "../src/types.ts";
+import { DEFAULT_SETTINGS, type ClankwriterSettings } from "../src/types.ts";
 
-const SAVED: DripwriterSettings = {
+const SAVED: ClankwriterSettings = {
   ...DEFAULT_SETTINGS,
   text: "Hello this is a long text for testing purposes.",
   wpm: 60
