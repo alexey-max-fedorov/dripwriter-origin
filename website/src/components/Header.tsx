@@ -1,23 +1,27 @@
 import Link from "next/link";
-import { GITHUB } from "@/lib/links";
+import { NAV } from "@/lib/links";
+import { InstallButtons } from "./InstallButtons";
 import { Logo } from "./Logo";
+import { Menu } from "./Menu";
 
-export function Header({ onGold = false }: { onGold?: boolean }) {
+export function Header() {
   return (
-    <header className={onGold ? "header header--gold" : "header"}>
+    <header className="header">
       <Link href="/" className="wordmark">
-        {onGold ? <Logo drop="#000" page="#C9A84C" mark="#000" /> : <Logo />}
+        <Logo size={34} />
         <span>
           Clank<em>writer</em>
         </span>
       </Link>
-      <nav aria-label="Main">
-        <Link href="/#settings">Settings</Link>
-        <Link href="/#install">Install</Link>
-        <Link href="/api">API</Link>
-        <Link href="/ai">Use with Claude</Link>
-        <a href={GITHUB}>GitHub</a>
+      <nav className="header__nav" aria-label="Main">
+        {NAV.map(({ href, label }) => (
+          <Link key={href} href={href}>
+            {label}
+          </Link>
+        ))}
       </nav>
+      <InstallButtons compact />
+      <Menu />
     </header>
   );
 }

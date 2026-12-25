@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { preload } from "react-dom";
+import { AutoType } from "@/components/AutoType";
 import { Demo } from "@/components/Demo";
+import { Film } from "@/components/Film";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { InstallButtons } from "@/components/InstallButtons";
+import { Pace, Rests } from "@/components/Rhythm";
+import { Places } from "@/components/Places";
+import { Steps } from "@/components/Steps";
+import { TypedLine } from "@/components/TypedLine";
 import { GITHUB, ISSUES, SITE } from "@/lib/links";
 import { VERSION } from "@/lib/version";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
-
-const settings = [
-  ["Typing speed", "20 to 150 wpm", "60 wpm", "It drifts around this number and slows down for punctuation and new lines."],
-  ["Typos", "0 to 25%", "3%", "It hits a key next to the right one, then backspaces and fixes it."],
-  ["False starts", "0 to 20%", "3%", "It types the wrong word, stops, deletes it and carries on."],
-  ["Breaks", "every 15 to 180 s", "every 55 s", "It rests for a few seconds, but only between words."]
-];
 
 const faq = [
   {
@@ -69,125 +69,189 @@ const jsonLd = {
   ]
 };
 
+const promises = [
+  ["No account", "Install it and it works. There is nothing to sign up for."],
+  ["No server", "Your text and settings are saved in your own browser and never sent anywhere."],
+  ["No tracking", "The extension makes no network requests at all."],
+  ["No secrets", "The source code is public, so you can check all of the above."]
+];
+
 export default function HomePage() {
+  preload("/media/typewriter.webp", { as: "image", fetchPriority: "high" });
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="gold">
-        <Header onGold />
-        <main id="main" className="hero">
+      <Header />
+      <main id="main">
+        <section className="hero">
+          <Film name="typewriter" sound />
           <div className="hero__copy">
             <h1>
-              You paste it. <em>It types it.</em>
+              You paste it. <TypedLine />
             </h1>
             <p>
-              Clankwriter is a free browser extension that types your text into Google Docs, Word on the web, Canvas or
-              any other text box. It goes one key at a time, changes pace, hits the wrong key and fixes it.
+              A free browser extension that types your text into Google Docs, Word, Canvas or any other text box. One key
+              at a time, at a human pace, wrong keys and all.
             </p>
             <InstallButtons />
-            <p className="hero__note">
-              Formerly Dripwriter Origin. The stores may show the old name until they approve the new one.
+          </div>
+          <p className="hero__proof">
+            <strong>6,000+ people</strong> use it on Chrome.
+            <br />
+            Formerly Dripwriter Origin. The stores may still show that name.
+          </p>
+        </section>
+
+        <section id="try" className="section">
+          <h2>
+            Give it a page. <span>Watch it work.</span>
+          </h2>
+          <Demo />
+        </section>
+
+        <section className="section">
+          <h2>
+            Nobody types perfectly. <span>So it doesn’t either.</span>
+          </h2>
+          <div className="traits">
+            <article className="trait trait--wide">
+              <div className="scene scene--bars">
+                <AutoType
+                  className="trait__line"
+                  text="I definitely meant to write that the first time."
+                  settings={{ wpm: 70, typoRate: 16, detourRate: 0 }}
+                />
+              </div>
+              <h3>Wrong keys</h3>
+              <p>It hits the key next door, notices, backspaces and fixes it.</p>
+              <p className="trait__spec">0 to 25% of letters. Starts at 3%.</p>
+            </article>
+            <article className="trait">
+              <div className="scene">
+                <Pace />
+              </div>
+              <h3>Uneven pace</h3>
+              <p>It drifts around your speed and slows down for punctuation and new lines.</p>
+              <p className="trait__spec">20 to 150 wpm. Starts at 60.</p>
+            </article>
+            <article className="trait">
+              <div className="scene">
+                <Rests />
+              </div>
+              <h3>Short breaks</h3>
+              <p>Every so often it rests for a few seconds, but only between words.</p>
+              <p className="trait__spec">Every 15 to 180 seconds. Starts at 55.</p>
+            </article>
+            <article className="trait trait--wide">
+              <div className="scene scene--room">
+                <AutoType
+                  className="trait__line"
+                  text="The second paragraph should probably come before this one."
+                  settings={{ wpm: 80, typoRate: 0, detourRate: 24 }}
+                />
+              </div>
+              <h3>Second thoughts</h3>
+              <p>It starts the wrong word, stops, deletes it and carries on.</p>
+              <p className="trait__spec">0 to 20% of words. Starts at 3%.</p>
+            </article>
+          </div>
+        </section>
+
+        <section className="section">
+          <h2>
+            It types right where <span>your cursor is.</span>
+          </h2>
+          <Places />
+        </section>
+
+        <section id="how" className="section">
+          <h2>
+            Three steps. <span>Then hands off.</span>
+          </h2>
+          <Steps />
+        </section>
+
+        <section className="section privacy">
+          <div>
+            <h2>
+              Your words stay <span>in your browser.</span>
+            </h2>
+            <p>
+              <Link href="/privacy">Read the privacy policy</Link>
+              <a href={GITHUB}>Check the source code</a>
             </p>
           </div>
-          <Demo />
-        </main>
-      </div>
+          <dl>
+            {promises.map(([name, detail]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      <section id="settings" className="band">
-        <h2>You decide how human it is</h2>
-        <div className="table-wrap">
-          <table className="settings">
-            <thead>
-              <tr>
-                <th>Setting</th>
-                <th>Range</th>
-                <th>Default</th>
-                <th>What it does</th>
-              </tr>
-            </thead>
-            <tbody>
-              {settings.map(([name, range, standard, does]) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td data-label="Range">{range}</td>
-                  <td data-label="Default">{standard}</td>
-                  <td>{does}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+        <section className="section agent">
+          <div className="agent__copy">
+            <h2>
+              Or let Claude <span>press the keys.</span>
+            </h2>
+            <p>
+              Turn on API mode and any script or browser agent can start, stop and tune the typing. It is off until you
+              turn it on.
+            </p>
+            <p>
+              <Link href="/ai">Set it up with Claude</Link>
+              <Link href="/api">Read the API reference</Link>
+            </p>
+          </div>
+          <pre className="glass" tabIndex={0}>
+            <code>
+              <i>{"// On any page with a text box\n"}</i>
+              {"const clank = window._clankwriter;\n\nclank.config.text = "}
+              <b>{'"Two sentences about supply."'}</b>
+              {";\nclank.config.wpm = "}
+              <b>72</b>
+              {";\nclank.config.typoRate = "}
+              <b>4</b>
+              {";\n\nawait clank.start();"}
+            </code>
+          </pre>
+        </section>
 
-      <section className="paper">
-        <div>
-          <h2>Where it works</h2>
-          <ul>
-            <li>
-              <strong>Google Docs.</strong> It checks that each letter really landed.
-            </li>
-            <li>
-              <strong>Word on the web.</strong> Several paragraphs, stop and resume included.
-            </li>
-            <li>
-              <strong>Canvas and Packback.</strong> Even when the editor is embedded in another page.
-            </li>
-            <li>
-              <strong>Ordinary text boxes</strong> on almost any website.
-            </li>
-          </ul>
-        </div>
-        <div>
-          <h2>Where it doesn’t</h2>
-          <ul>
-            <li>
-              <strong>Desktop apps,</strong> including desktop Word. It can only reach web pages.
-            </li>
-            <li>
-              <strong>Your browser’s own pages,</strong> like settings and the extension stores. Browsers block that.
-            </li>
-          </ul>
-        </div>
-      </section>
+        <section id="faq" className="section faq">
+          <div>
+            <h2>
+              Good questions. <span>Short answers.</span>
+            </h2>
+            <p>
+              Something broken? <a href={ISSUES}>Report it on GitHub</a>.
+            </p>
+          </div>
+          <div>
+            {faq.map(({ q, a }, index) => (
+              <details key={q} name="faq" open={index === 0}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
 
-      <section id="install" className="band band--split">
-        <div>
-          <h2>Set it up in a minute</h2>
-          <ol>
-            <li>Add Clankwriter to your browser and pin it to the toolbar.</li>
-            <li>Click into the text box where the typing should start.</li>
-            <li>Open Clankwriter, paste your text and press Start.</li>
-          </ol>
-          <InstallButtons />
-        </div>
-        <div>
-          <h2>Your text stays with you</h2>
-          <p>
-            The extension has no account, no tracking and no server. Your text and settings are saved in your own browser
-            and never sent anywhere. <Link href="/privacy">Read the privacy policy</Link> or{" "}
-            <a href={GITHUB}>check the source code</a>.
-          </p>
-          <p>
-            You can also control it from a script or <Link href="/ai">let Claude drive it</Link>. That part is off until
-            you turn it on. The <Link href="/api">API reference</Link> covers the details.
-          </p>
-        </div>
-      </section>
-
-      <section id="faq" className="band faq">
-        <h2>Questions</h2>
-        <div>
-          {faq.map(({ q, a }) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-          <p>
-            Something broken? <a href={ISSUES}>Report it on GitHub</a>.
-          </p>
-        </div>
-      </section>
+        <section className="section">
+          <div className="finale">
+            <Film name="library" />
+            <div className="finale__copy">
+              <h2>
+                Your text is ready. <span>Rest your hands.</span>
+              </h2>
+              <p>Free for noncommercial use, on Chrome and Edge.</p>
+              <InstallButtons />
+            </div>
+          </div>
+        </section>
+      </main>
       <Footer />
     </>
   );

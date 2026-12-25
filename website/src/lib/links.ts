@@ -7,3 +7,11 @@ export const STORES = {
   chrome: "https://chromewebstore.google.com/detail/cnkagcdjffdfjemggoeaibjlhoeckmgh",
   edge: "https://microsoftedge.microsoft.com/addons/detail/iglhighcgeehoobmdimegicldnchcaoh"
 };
+
+export const NAV = [
+  { href: "/#try", label: "Try it" },
+  { href: "/#how", label: "How it works" },
+  { href: "/api", label: "API" },
+  { href: "/ai", label: "Claude" },
+  { href: GITHUB, label: "GitHub" }
+];
