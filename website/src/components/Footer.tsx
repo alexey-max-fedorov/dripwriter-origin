@@ -20,6 +20,7 @@ export function Footer() {
           <h2>Get it</h2>
           <a href={STORES.chrome}>Chrome</a>
           <a href={STORES.edge}>Edge</a>
+          <a href={STORES.firefox}>Firefox</a>
           <a href={GITHUB}>Source code</a>
         </div>
         <div>

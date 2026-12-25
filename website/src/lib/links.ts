@@ -5,7 +5,8 @@ export const EMAIL = "contact@clankwriter.com";
 
 export const STORES = {
   chrome: "https://chromewebstore.google.com/detail/cnkagcdjffdfjemggoeaibjlhoeckmgh",
-  edge: "https://microsoftedge.microsoft.com/addons/detail/iglhighcgeehoobmdimegicldnchcaoh"
+  edge: "https://microsoftedge.microsoft.com/addons/detail/iglhighcgeehoobmdimegicldnchcaoh",
+  firefox: "https://addons.mozilla.org/firefox/addon/clankwriter/"
 };
 
 export const NAV = [
