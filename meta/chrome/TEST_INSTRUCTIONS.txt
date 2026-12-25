@@ -1,11 +1,7 @@
-Google Docs is the primary test target (most finely tuned engine), but the extension types into any text box — Canvas, Packback, or any standard textarea or contenteditable field.
+No account is needed. It types where your cursor is, so click a text box before Start.
 
-1. Open https://docs.google.com/document/create in Chrome.
-2. Click the Clankwriter icon in the toolbar.
-3. Paste or voice dictate text into the popup (voice dictation uses OS accessibility tools, not the extension).
-4. Click inside the document, then click Start.
-5. Confirm text types out character by character at a natural pace.
-6. Click Stop — typing halts immediately.
-7. Adjust sliders, restart — confirm new settings apply.
-8. Reopen popup — confirm settings persisted.
-9. Cross-site check: open any page with a plain text box (e.g. a Canvas assignment or a site with a textarea), click into the field, and Start — confirm it types there too.
+1. Open https://docs.google.com/document/create (or any page with a text box) and click inside it.
+2. Click the Clankwriter toolbar icon, paste text, click Start.
+3. After a 3-second countdown, text types character by character.
+4. Reopen the popup and click Stop: typing halts. Resume continues.
+5. Move the sliders and Start again: new settings apply and stay after reopening the popup.

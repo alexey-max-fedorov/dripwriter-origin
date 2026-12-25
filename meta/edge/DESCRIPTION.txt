@@ -129,7 +129,7 @@ Is Clankwriter free?
 Yes, for personal and noncommercial use. Commercial use requires a separate license. See the Clankwriter license for details.
 
 Does it work with Firefox?
-Yes. A Firefox version is available separately.
+Not right now. Chrome and Microsoft Edge are supported.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
