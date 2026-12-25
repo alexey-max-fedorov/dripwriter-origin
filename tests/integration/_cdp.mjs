@@ -24,11 +24,26 @@ export async function findTargets() {
   }
 
   const page = targets.find((t) => t.type === "page" && t.url.includes("/document/d/"));
-  const worker = targets.find(
+  const worker = await findWorker(targets);
+
+  return page && worker ? { page, worker } : null;
+}
+
+/** Every Plasmo extension uses the same worker path, so the name decides which is ours. */
+async function findWorker(targets) {
+  const workers = targets.filter(
     (t) => t.type === "service_worker" && t.url.includes("/static/background/index.js")
   );
 
-  return page && worker ? { page, worker } : null;
+  for (const worker of workers) {
+    const client = connect(worker.webSocketDebuggerUrl);
+    await client.ready;
+    const name = await evaluate(client, "chrome.runtime.getManifest().name");
+    client.close();
+    if (name === EXT_NAME) return worker;
+  }
+
+  return null;
 }
 
 export function connect(wsUrl) {
