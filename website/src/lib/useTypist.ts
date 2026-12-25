@@ -31,6 +31,7 @@ const EMPTY: Sheet = { typed: "", slip: "" };
 export function useTypist(settings: DemoSettings) {
   const [sheet, setSheet] = useState<Sheet>(EMPTY);
   const [state, setState] = useState<TypistState>("idle");
+  const [slips, setSlips] = useState(0);
   const latest = useRef(settings);
   const runId = useRef(0);
   const position = useRef({ text: "", index: 0 });
@@ -57,6 +58,7 @@ export function useTypist(settings: DemoSettings) {
       if (index > 0 && isWordStart(text, index) && Math.random() < now.detourRate / 100) {
         const word = pickDetourWord(text, index);
         if (word) {
+          setSlips((count) => count + 1);
           for (let i = 1; i <= word.length && live(); i++) {
             show(typed, word.slice(0, i));
             await wait(charDelay(word[i - 1], now));
@@ -71,6 +73,7 @@ export function useTypist(settings: DemoSettings) {
 
       const typo = live() && shouldMistype(char, now) ? getNearbyTypo(char) : null;
       if (typo) {
+        setSlips((count) => count + 1);
         show(typed, typo);
         await wait(charDelay(typo, now) * 0.8);
         show(typed);
@@ -90,6 +93,7 @@ export function useTypist(settings: DemoSettings) {
     (text: string) => {
       position.current = { text, index: 0 };
       setSheet(EMPTY);
+      setSlips(0);
       void run();
     },
     [run]
@@ -111,5 +115,5 @@ export function useTypist(settings: DemoSettings) {
 
   useEffect(() => () => void runId.current++, []);
 
-  return { sheet, state, start, pause, resume: run, finish };
+  return { sheet, state, slips, start, pause, resume: run, finish };
 }
