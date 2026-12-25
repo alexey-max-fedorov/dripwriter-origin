@@ -3,7 +3,7 @@
 const MAP = {
   "chrome.dripwriter.org": "https://chromewebstore.google.com/detail/cnkagcdjffdfjemggoeaibjlhoeckmgh?utm_source=chrome.dripwriter.org",
   "edge.dripwriter.org": "https://microsoftedge.microsoft.com/addons/detail/dripwriter-origin/iglhighcgeehoobmdimegicldnchcaoh?utm_source=edge.dripwriter.org",
-  "firefox.dripwriter.org": "https://addons.mozilla.org/en-US/firefox/addon/dripwriter-origin/?utm_source=firefox.dripwriter.org",
+  "firefox.dripwriter.org": "https://addons.mozilla.org/en-US/firefox/addon/3013416/?utm_source=firefox.dripwriter.org",
   "extension.dripwriter.org": "https://chromewebstore.google.com/detail/cnkagcdjffdfjemggoeaibjlhoeckmgh?utm_source=extension.dripwriter.org",
 };
 
