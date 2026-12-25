@@ -1,13 +1,12 @@
 # Clankwriter Console API Reference
 
-This document covers every property and method on `window._clankwriter` in full detail. For an introduction, see [README.md](./README.md).
-
+This document covers every property and method on `window._clankwriter` in full detail. For a short introduction, see the [overview on GitHub](https://github.com/alexey-max-fedorov/clankwriter/blob/master/meta/api/README.md).
 
 > Before version 4.0 this object was `window._dripwriter`. That name still works and points to the same API.
 
 ## `_clankwriter.version: string`
 
-Read-only. The current extension version (e.g. `"2.1.0"`). Matches the value displayed in the popup footer. The value is provided by the isolated content script at the moment API mode is enabled.
+Read-only. The current extension version (e.g. `"4.0.0"`). Matches the value displayed in the popup footer. The value is provided by the isolated content script at the moment API mode is enabled.
 
 ## `_clankwriter.config: ClankwriterSettings`
 
@@ -91,4 +90,4 @@ try {
 
 ## Internal message contract
 
-For maintainers: the bridge IPC types are defined in [`types.ts`](../../types.ts) — search for `BRIDGE_REQUEST_SOURCE`. Every request from `bridge.ts` (MAIN world) carries a UUID `id`; the response in `content.ts` (ISOLATED world) echoes that `id`. The MAIN-world bridge holds the pending Promise in a `Map<id, {resolve, reject}>`.
+For maintainers: the bridge IPC types are defined in [`types.ts`](../../types.ts) — search for `BRIDGE_REQUEST_SOURCE`. Every request from `bridge.ts` (MAIN world) carries a unique `id`; the response in `content.ts` (ISOLATED world) echoes that `id`. The MAIN-world bridge holds the pending Promise in a `Map<id, {resolve, reject}>`.

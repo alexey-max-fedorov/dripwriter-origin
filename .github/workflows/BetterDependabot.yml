@@ -32,11 +32,11 @@ jobs:
         # so it must stay pinned to the 6.x line regardless of --latest.
         pnpm add -D typescript@^6 -w
 
-    - name: Update legacy website dependencies
+    - name: Update website dependencies
       run: |
-        cd ./legacy/
-        pnpm update --latest
-        pnpm add -D typescript@^6
+        for site in website legacy; do
+          (cd "$site" && pnpm update --latest && pnpm add -D typescript@^6)
+        done
 
     - name: Verify extension still builds
       run: |
@@ -44,11 +44,11 @@ jobs:
         pnpm run typecheck
         pnpm run build
 
-    - name: Verify legacy website still builds
+    - name: Verify websites still build
       run: |
-        cd ./legacy/
-        pnpm install
-        pnpm run build
+        for site in website legacy; do
+          (cd "$site" && pnpm install && pnpm run build)
+        done
 
     - name: Commit with git
       run: |

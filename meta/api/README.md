@@ -51,7 +51,7 @@ Values outside their valid range are clamped at `start()` time, never on assignm
 | `_clankwriter.stop()` | `Promise<void>` | Cancels the active run; resolves once the cancellation is acknowledged |
 | `_clankwriter.test()` | `Promise<void>` | Runs the input-event diagnostic matrix; resolves when all methods have been tried |
 | `_clankwriter.status()` | `Promise<{ running: boolean, detail: string }>` | Fetches the current run status |
-| `_clankwriter.version` | `string` | Extension semver (e.g. `"2.1.0"`) |
+| `_clankwriter.version` | `string` | Extension semver (e.g. `"4.0.0"`) |
 
 For full per-method behavior and edge cases see [reference.md](./reference.md).
 

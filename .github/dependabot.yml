@@ -18,6 +18,19 @@ updates:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
+  # website (clankwriter.com)
+  - package-ecosystem: "npm"
+    directory: "/website"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "[website]"
+    assignees:
+      - "alexey-max-fedorov"
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
   # legacy website (dripwriter.org)
   - package-ecosystem: "npm"
     directory: "/legacy"

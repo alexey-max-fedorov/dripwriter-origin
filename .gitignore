@@ -12,7 +12,10 @@ build/*
 # But always track packaged extension zips produced by `pnpm package`
 !build/*.zip
 
-# Next.js (legacy website)
+# Next.js (websites)
+website/.next/
+website/out/
+website/next-env.d.ts
 legacy/.next/
 legacy/out/
 legacy/.vercel
