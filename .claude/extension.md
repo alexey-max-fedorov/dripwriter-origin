@@ -13,7 +13,7 @@ Plasmo framework, Manifest V3, dual Chrome + Firefox builds.
 | `src/lib/harness/` | One harness per editor (`docs`, `word`, `default`), plus shared `dom.ts` helpers |
 | `src/lib/cadence.ts` | Typing rhythm, typos, false starts, breaks (pure) |
 | `src/lib/settings.ts` | `normalizeSettings` — defaults and clamping |
-| `src/contents/bridge.ts` | MAIN-world content script; exposes `window._dripwriter` API when API mode is enabled |
+| `src/contents/bridge.ts` | MAIN-world content script; exposes `window._clankwriter` API when API mode is enabled |
 | `src/types.ts` | Shared types, message protocol, and `DEFAULT_SETTINGS` |
 | `src/popup.css` | All popup/panel styles (Google Fonts, mixer layout, range sliders, themes) |
 | `src/lib/version.ts` | `VERSION_TAG` constant shown in popup footer |
@@ -23,21 +23,21 @@ Plasmo framework, Manifest V3, dual Chrome + Firefox builds.
 Popup → content script via `chrome.tabs.sendMessage`:
 
 ```ts
-type DripwriterMessage =
-  | { type: "START_DRIP"; payload: DripwriterSettings }
-  | { type: "RESUME_DRIP"; payload: { text: string } & Partial<DripwriterSettings> }
-  | { type: "STOP_DRIP" }
+type ClankwriterMessage =
+  | { type: "START_TYPING"; payload: ClankwriterSettings }
+  | { type: "RESUME_TYPING"; payload: { text: string } & Partial<ClankwriterSettings> }
+  | { type: "STOP_TYPING" }
   | { type: "RUN_DIAGNOSTICS" }
   | { type: "GET_STATUS" }
 ```
 
-Response is always `DripwriterResponse { ok, status, error? }`.
+Response is always `ClankwriterResponse { ok, status, error? }`.
 
 ### Stop / Resume
 
 `TypingStatus.resumable` is set when a stopped run kept enough state to continue.
 Stop preserves the verified commit position plus any temporary typo/detour
-characters still in the editor; `RESUME_DRIP` deletes those strays, re-verifies
+characters still in the editor; `RESUME_TYPING` deletes those strays, re-verifies
 the committed prefix against the editor, and continues with the popup's current
 typing knobs. Only the text is part of the resume identity — changing WPM,
 breaks, typos, or false starts after Stop does not invalidate the saved
@@ -53,7 +53,7 @@ can't be checked at all — Resume assumes the document was not manually edited.
 ## Frame Targeting
 
 There is no background script of our own. Each frame's content script tracks its own
-last focus in `globalThis.__dripwriterFrame`; the popup reads all of them with
+last focus in `globalThis.__clankwriterFrame`; the popup reads all of them with
 `chrome.scripting.executeScript` and messages the winner by `frameId`. Start and Test
 go to the most recently focused frame; Stop and status polls follow the running one.
 Do not move this state to the service worker: MV3 kills it after ~30s idle (#119).
@@ -70,7 +70,7 @@ Do not move this state to the service worker: MV3 kills it after ~30s idle (#119
 
 ## Settings
 
-`DripwriterSettings` fields (all in `types.ts`):
+`ClankwriterSettings` fields (all in `types.ts`):
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -91,17 +91,17 @@ Do not move this state to the service worker: MV3 kills it after ~30s idle (#119
 ## Content Script Key Functions
 
 - `handleMessage` — dispatcher for all incoming messages
-- `runDripwriter` — main typing loop
+- `runClankwriter` — main typing loop
 - `typeLiteral` — types a false-start word char-by-char
 - `shouldTakeBreak` / `takeBreak` — pause logic
 
-## Console API (`window._dripwriter`)
+## Console API (`window._clankwriter`)
 
-When the popup's **Enable API mode** toggle is on, `contents/bridge.ts` (MAIN-world content script) exposes `window._dripwriter` in every open tab. `content.ts` (isolated) drives it via `window.postMessage` and gates it via `chrome.storage.local["dripwriterApiMode"]`.
+When the popup's **Enable API mode** toggle is on, `contents/bridge.ts` (MAIN-world content script) exposes `window._clankwriter` in every open tab. `content.ts` (isolated) drives it via `window.postMessage` and gates it via `chrome.storage.local["clankwriterApiMode"]`.
 
 | File | Role |
 |------|------|
-| `src/contents/bridge.ts` | MAIN-world content script. Defines `window._dripwriter` with `config`, `start()`, `stop()`, `test()`, `status()`, `version`. |
+| `src/contents/bridge.ts` | MAIN-world content script. Defines `window._clankwriter` with `config`, `start()`, `stop()`, `test()`, `status()`, `version`. |
 | `src/content.ts` | Isolated content script. Listens for bridge requests via the `message` event; listens for `chrome.storage.onChanged` to enable/disable the bridge. |
 
 API docs: `meta/api/README.md`, `meta/api/reference.md`.

@@ -1,7 +1,7 @@
 Google Docs is the primary test target (most finely tuned engine), but the extension types into any text box — Canvas, Packback, or any standard textarea or contenteditable field.
 
 1. Open https://docs.google.com/document/create in Chrome.
-2. Click the Dripwriter Origin icon in the toolbar.
+2. Click the Clankwriter icon in the toolbar.
 3. Paste or voice dictate text into the popup (voice dictation uses OS accessibility tools, not the extension).
 4. Click inside the document, then click Start.
 5. Confirm text types out character by character at a natural pace.

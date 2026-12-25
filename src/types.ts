@@ -1,4 +1,4 @@
-export interface DripwriterSettings {
+export interface ClankwriterSettings {
   text: string;
   wpm: number;
   speedVariance: number;
@@ -22,27 +22,27 @@ export interface TypingStatus {
   resumable?: boolean;
 }
 
-export type DripwriterMessage =
-  | { type: "START_DRIP"; payload: DripwriterSettings }
+export type ClankwriterMessage =
+  | { type: "START_TYPING"; payload: ClankwriterSettings }
   | {
       /**
        * Echoes the popup's current settings. The content script refuses Resume
        * when the text changed, and otherwise continues with these knobs.
        */
-      type: "RESUME_DRIP";
-      payload: { text: string } & Partial<DripwriterSettings>;
+      type: "RESUME_TYPING";
+      payload: { text: string } & Partial<ClankwriterSettings>;
     }
   | { type: "RUN_DIAGNOSTICS" }
-  | { type: "STOP_DRIP" }
+  | { type: "STOP_TYPING" }
   | { type: "GET_STATUS" };
 
-export interface DripwriterResponse {
+export interface ClankwriterResponse {
   ok: boolean;
   status: TypingStatus;
   error?: string;
 }
 
-export const DEFAULT_SETTINGS: DripwriterSettings = {
+export const DEFAULT_SETTINGS: ClankwriterSettings = {
   text: "",
   wpm: 60,
   speedVariance: 30,
@@ -56,12 +56,12 @@ export const DEFAULT_SETTINGS: DripwriterSettings = {
 
 // ---- API mode / console bridge ----
 
-export const API_MODE_STORAGE_KEY = "dripwriterApiMode";
+export const API_MODE_STORAGE_KEY = "clankwriterApiMode";
 
 /** Marker on every message the bridge and content script exchange. */
-export const BRIDGE_REQUEST_SOURCE = "dripwriter-api-request";
-export const BRIDGE_RESPONSE_SOURCE = "dripwriter-api-response";
-export const BRIDGE_CONTROL_SOURCE = "dripwriter-api-control";
+export const BRIDGE_REQUEST_SOURCE = "clankwriter-api-request";
+export const BRIDGE_RESPONSE_SOURCE = "clankwriter-api-response";
+export const BRIDGE_CONTROL_SOURCE = "clankwriter-api-control";
 
 /** Sent from isolated content script to the MAIN-world bridge. */
 export type BridgeControl =
@@ -70,7 +70,7 @@ export type BridgeControl =
 
 /** Sent from MAIN-world bridge to isolated content script. */
 export type BridgeRequest =
-  | { source: typeof BRIDGE_REQUEST_SOURCE; id: string; method: "start"; settings: DripwriterSettings }
+  | { source: typeof BRIDGE_REQUEST_SOURCE; id: string; method: "start"; settings: ClankwriterSettings }
   | { source: typeof BRIDGE_REQUEST_SOURCE; id: string; method: "stop" }
   | { source: typeof BRIDGE_REQUEST_SOURCE; id: string; method: "test" }
   | { source: typeof BRIDGE_REQUEST_SOURCE; id: string; method: "status" };

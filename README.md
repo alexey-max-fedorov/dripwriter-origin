@@ -1,4 +1,4 @@
-# Dripwriter Origin
+# Clankwriter
 
 A cross-browser extension (Chrome / Edge / Firefox) that types pasted text into any website — Google Docs, Canvas, the Packback editor, and virtually any `<textarea>`, `<input>`, or `[contenteditable]` field — with believable human cadence:
 
@@ -10,19 +10,9 @@ A cross-browser extension (Chrome / Edge / Firefox) that types pasted text into 
 
 Built with [Plasmo](https://docs.plasmo.com/) + React + TypeScript.
 
-## Brand Name Clarification
+## Formerly Dripwriter Origin
 
-**Dripwriter Origin** is an independent, noncommercial open-source project created and maintained by Alexey Fedorov. It is **not affiliated with, endorsed by, or connected to** Dripwriter, LLC or the commercial service at dripwriter.com.
-
-The **"Origin"** suffix follows established open-source naming convention (as in *uBlock* / *uBlock Origin*): it denotes an independent, community project distinct from any similarly named commercial product. Any reference to "Dripwriter" in this project describes that separate product solely for the purpose of identification and comparison.
-
-## ⭐️ FEATURED 
-
-FEATURED IN [MANN BELLANI](https://www.instagram.com/mann.ascends/) AND [ALEXEY FEDOROV](https://www.instagram.com/alexeyfedorov._/)'S VIDEO ('LARPSLAYER' SERIES):
-
-*HOW I MADE A FREE ALTERNATIVE TO DRIPWRITER*
-
-https://www.instagram.com/reel/Dbz2SPnKwsx/
+Clankwriter was released as **Dripwriter Origin** through version 3.3. Version 4.0 is the same extension under a new name, so existing installs update in place and keep their settings. It is an independent project and is not affiliated with Dripwriter, LLC.
 
 ## Develop
 
@@ -50,14 +40,17 @@ The packaged `*.zip` files in `build/` are tracked in git; the unpacked `build/<
 
 1. Open any page with a text box — a Google Doc, a Canvas assignment, the Packback editor, or any standard textarea / contenteditable field.
 2. Click where the typing should begin.
-3. Open the Dripwriter Origin popup from the toolbar.
+3. Open the Clankwriter popup from the toolbar.
 4. Paste your text, tune the cadence, and press **Start**.
 5. Reopen the popup and press **Stop** at any time, or **Run Test** to verify which typing event paths work.
 
-## Marketing site
+## Websites
 
-A Next.js marketing site lives in [`legacy/`](./legacy) and deploys to `dripwriter.org` on Cloudflare Pages.
+- [`website/`](./website): the Clankwriter site, `clankwriter.com`
+- [`legacy/`](./legacy): the archived Dripwriter Origin site, `dripwriter.org`
+
+Both are Next.js static exports deployed by Cloudflare Pages. See [`cloudflare/README.md`](./cloudflare/README.md).
 
 ## License
 
-[Dripwriter Origin License](./LICENSE) — noncommercial use is permitted; commercial use requires a separate license.
+[Clankwriter License](./LICENSE) — noncommercial use is permitted; commercial use requires a separate license.

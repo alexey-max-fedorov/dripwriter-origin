@@ -1,11 +1,11 @@
 # Meta Directory
 
-This directory contains metadata, documentation, and store-specific assets for the Dripwriter Origin browser extension.
+This directory contains metadata, documentation, and store-specific assets for the Clankwriter browser extension.
 
 ## Contents
 
 ### 📋 [PRIVACY_POLICY.md](./PRIVACY_POLICY.md)
-The official privacy policy for Dripwriter Origin. Details our data handling practices:
+The official privacy policy for Clankwriter. Details our data handling practices:
 - No data collection or transmission
 - No analytics or telemetry
 - No backend servers
@@ -13,7 +13,7 @@ The official privacy policy for Dripwriter Origin. Details our data handling pra
 - Extension permissions and limitations
 
 ### 🔌 [api/](./api/)
-Documentation for the Dripwriter Console API — a scriptable JavaScript interface for controlling the typing engine programmatically.
+Documentation for the Clankwriter Console API — a scriptable JavaScript interface for controlling the typing engine programmatically.
 - **[README.md](./api/README.md)** — API overview and minimum example
 - **[reference.md](./api/reference.md)** — Complete API reference with all available methods and properties
 - **[example_prompt.md](./api/example_prompt.md)** — Example prompts and use cases
@@ -29,7 +29,6 @@ Chrome Web Store submission materials:
   - `host-permission.txt`
   - `scripting-permission.txt`
   - `storage-permission.txt`
-  - `tabs-permission.txt`
 
 ### ⚫ [edge/](./edge/)
 Microsoft Edge Add-ons submission materials:

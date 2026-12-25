@@ -1,6 +1,6 @@
-# Dripwriter Origin
+# Clankwriter
 
-Two targets: a Plasmo browser extension and a Next.js marketing website (`legacy/`, live on dripwriter.org).
+Two targets: a Plasmo browser extension and a Next.js marketing website (`legacy/`, live on clankwriter.com).
 
 ## Version Bump
 `./bump-version.sh <version>` — syncs version across all 4 version files at once.

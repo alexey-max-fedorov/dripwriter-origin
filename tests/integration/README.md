@@ -27,7 +27,7 @@ so none of it is reproducible against a mocked DOM.
    pnpm test:integration
    ```
 
-Point at a different port with `DRIPWRITER_CDP_URL=http://localhost:9222`.
+Point at a different port with `CLANKWRITER_CDP_URL=http://localhost:9222`.
 
 Every test **skips** (rather than fails) when no debuggable browser, Docs tab, or
 loaded extension is found, so the suite is safe to run in CI.

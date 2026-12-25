@@ -8,7 +8,7 @@ import {
   type BridgeRequest,
   type BridgeResponse,
   DEFAULT_SETTINGS,
-  type DripwriterSettings,
+  type ClankwriterSettings,
   type TypingStatus
 } from "../types";
 import { VERSION } from "../lib/version";
@@ -20,9 +20,9 @@ export const config: PlasmoCSConfig = {
   world: "MAIN"
 };
 
-interface DripwriterApi {
+interface ClankwriterApi {
   readonly version: string;
-  config: DripwriterSettings;
+  config: ClankwriterSettings;
   start(): Promise<void>;
   stop(): Promise<void>;
   test(): Promise<void>;
@@ -31,7 +31,9 @@ interface DripwriterApi {
 
 declare global {
   interface Window {
-    _dripwriter?: DripwriterApi;
+    _clankwriter?: ClankwriterApi;
+    /** Name used before the rename to Clankwriter; kept so existing scripts still run. */
+    _dripwriter?: ClankwriterApi;
   }
 }
 
@@ -66,32 +68,34 @@ window.addEventListener("message", (event) => {
 function handleControl(control: BridgeControl) {
   if (control.action === "enable") {
     apiVersion = control.version;
-    if (!window._dripwriter) {
-      window._dripwriter = createApi();
+    if (!window._clankwriter) {
+      window._clankwriter = createApi();
+      window._dripwriter = window._clankwriter;
     }
     return;
   }
 
   if (control.action === "disable") {
-    if (window._dripwriter) {
+    if (window._clankwriter) {
+      delete window._clankwriter;
       delete window._dripwriter;
     }
     for (const entry of pending.values()) {
-      entry.reject(new Error("Dripwriter API mode was disabled."));
+      entry.reject(new Error("Clankwriter API mode was disabled."));
     }
     pending.clear();
   }
 }
 
-function createApi(): DripwriterApi {
-  const userConfig: DripwriterSettings = { ...DEFAULT_SETTINGS };
+function createApi(): ClankwriterApi {
+  const userConfig: ClankwriterSettings = { ...DEFAULT_SETTINGS };
 
   function send<T extends BridgeRequest["method"]>(
     method: T,
     extra: Omit<Extract<BridgeRequest, { method: T }>, "source" | "id" | "method">
   ): Promise<BridgeResponse> {
     return new Promise((resolve, reject) => {
-      const id = `dripwriter-${++nextRequestId}`;
+      const id = `clankwriter-${++nextRequestId}`;
       pending.set(id, { resolve, reject });
       const request = {
         source: BRIDGE_REQUEST_SOURCE,
@@ -103,7 +107,7 @@ function createApi(): DripwriterApi {
     });
   }
 
-  const api: DripwriterApi = {
+  const api: ClankwriterApi = {
     get version() {
       return apiVersion;
     },
@@ -111,19 +115,19 @@ function createApi(): DripwriterApi {
     async start() {
       const response = await send("start", { settings: { ...userConfig } });
       if (!response.ok) {
-        throw new Error(response.error ?? "Dripwriter start failed.");
+        throw new Error(response.error ?? "Clankwriter start failed.");
       }
     },
     async stop() {
       const response = await send("stop", {});
       if (!response.ok) {
-        throw new Error(response.error ?? "Dripwriter stop failed.");
+        throw new Error(response.error ?? "Clankwriter stop failed.");
       }
     },
     async test() {
       const response = await send("test", {});
       if (!response.ok) {
-        throw new Error(response.error ?? "Dripwriter test failed.");
+        throw new Error(response.error ?? "Clankwriter test failed.");
       }
     },
     async status() {

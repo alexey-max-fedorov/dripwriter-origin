@@ -77,7 +77,7 @@ export class DefaultHarness implements Harness {
       throw new Error(
         this.wrote
           ? "This text box stopped accepting text mid-run. Click back into it and press Start again."
-          : "Dripwriter Origin can't type into this text box — it rejected every input method."
+          : "Clankwriter can't type into this text box — it rejected every input method."
       );
     }
 

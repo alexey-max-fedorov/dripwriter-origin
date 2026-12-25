@@ -1,17 +1,20 @@
-# Dripwriter Console API Reference
+# Clankwriter Console API Reference
 
-This document covers every property and method on `window._dripwriter` in full detail. For an introduction, see [README.md](./README.md).
+This document covers every property and method on `window._clankwriter` in full detail. For an introduction, see [README.md](./README.md).
 
-## `_dripwriter.version: string`
+
+> Before version 4.0 this object was `window._dripwriter`. That name still works and points to the same API.
+
+## `_clankwriter.version: string`
 
 Read-only. The current extension version (e.g. `"2.1.0"`). Matches the value displayed in the popup footer. The value is provided by the isolated content script at the moment API mode is enabled.
 
-## `_dripwriter.config: DripwriterSettings`
+## `_clankwriter.config: ClankwriterSettings`
 
 A plain, mutable object. Mutate fields directly:
 
 ```js
-_dripwriter.config.wpm = 90;
+_clankwriter.config.wpm = 90;
 ```
 
 The object is **not** a Proxy — out-of-range values are accepted at assignment time and clamped only when `start()` is called.
@@ -30,9 +33,9 @@ The object is **not** a Proxy — out-of-range values are accepted at assignment
 | `breakMinSeconds` | `number` | `3` | `3`–`60` | Minimum idle-break duration. |
 | `breakMaxSeconds` | `number` | `15` | `breakMinSeconds`–`90` | Maximum idle-break duration. If set lower than `breakMinSeconds`, it's raised to match. |
 
-## `_dripwriter.start(): Promise<void>`
+## `_clankwriter.start(): Promise<void>`
 
-Begins a typing run using a **snapshot** of `_dripwriter.config` as it is at the moment of the call. Mutating `_dripwriter.config` after `start()` has been called does not affect the in-flight run.
+Begins a typing run using a **snapshot** of `_clankwriter.config` as it is at the moment of the call. Mutating `_clankwriter.config` after `start()` has been called does not affect the in-flight run.
 
 **Resolves when:** the entire `config.text` has been typed and the cursor reaches the end of the inserted text.
 
@@ -40,15 +43,15 @@ Begins a typing run using a **snapshot** of `_dripwriter.config` as it is at the
 - `config.text` is empty or whitespace-only — `"Add some text first."`
 - The cursor leaves the text box mid-run — on Google Docs, `"The Google Docs cursor was lost. Click back into the document and retry."`; on other fields, a similar "click back into it and press Start again" message
 - The run is cancelled (by `stop()`, by another `start()` call, by API mode being disabled, or by the popup's Stop button) — `"cancelled"`
-- API mode is disabled while the run is pending — `"Dripwriter API mode was disabled."`
+- API mode is disabled while the run is pending — `"Clankwriter API mode was disabled."`
 
-When API mode is disabled while an **API-initiated** run is in progress, the typing engine is also stopped (the pending Promise rejects with `"Dripwriter API mode was disabled."` and the run is cancelled). Runs started from the popup's Start button are **not** affected by disabling API mode — they keep running.
+When API mode is disabled while an **API-initiated** run is in progress, the typing engine is also stopped (the pending Promise rejects with `"Clankwriter API mode was disabled."` and the run is cancelled). Runs started from the popup's Start button are **not** affected by disabling API mode — they keep running.
 
 **Behavior:**
 - If a previous run is in progress, it is stopped before this one starts. The previous run's Promise rejects with `"cancelled"`.
 - The first 3 seconds of every run are a countdown (`"Starting to type in 3...", "...in 2..."`, `"...in 1..."`). This is identical to the popup behavior.
 
-## `_dripwriter.stop(): Promise<void>`
+## `_clankwriter.stop(): Promise<void>`
 
 Cancels the currently active run, if any.
 
@@ -56,7 +59,7 @@ Cancels the currently active run, if any.
 
 **Side effect:** any pending `start()` or `test()` Promise rejects with `"cancelled"`.
 
-## `_dripwriter.test(): Promise<void>`
+## `_clankwriter.test(): Promise<void>`
 
 Runs the diagnostic matrix (the same flow as the popup's "Run Test" button). On Google Docs it dispatches 8 different input-event strategies into the document at ~900ms intervals, marked by three-letter labels (`AAA`, `BBB`, ..., `HHH`); use it to identify which event types Docs is currently accepting. On any other field there is no editor-build matrix to probe, so it runs a single verified insertion check instead.
 
@@ -64,18 +67,18 @@ Runs the diagnostic matrix (the same flow as the popup's "Run Test" button). On 
 
 **Rejects with `Error` when:** the run is cancelled or otherwise fails.
 
-## `_dripwriter.status(): Promise<{ running: boolean, detail: string }>`
+## `_clankwriter.status(): Promise<{ running: boolean, detail: string }>`
 
 Returns the current run state. `detail` is the human-readable status string also shown in the popup status bar (e.g., `"Typing... 47%"`, `"Taking a 4.3s break..."`, `"Idle. ..."`).
 
-This is a snapshot — it is **not** a subscription. For agents that want to wait for completion, `await _dripwriter.start()` is the right primitive; don't poll `status()` in a loop.
+This is a snapshot — it is **not** a subscription. For agents that want to wait for completion, `await _clankwriter.start()` is the right primitive; don't poll `status()` in a loop.
 
 ## Error handling pattern
 
 ```js
 try {
-  _dripwriter.config.text = draft;
-  await _dripwriter.start();
+  _clankwriter.config.text = draft;
+  await _clankwriter.start();
   console.log("Typed successfully.");
 } catch (err) {
   if (err.message === "cancelled") {

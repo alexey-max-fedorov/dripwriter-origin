@@ -17,9 +17,9 @@ import {
   type BridgeControl,
   type BridgeRequest,
   type BridgeResponse,
-  type DripwriterMessage,
-  type DripwriterResponse,
-  type DripwriterSettings,
+  type ClankwriterMessage,
+  type ClankwriterResponse,
+  type ClankwriterSettings,
   type TypingStatus
 } from "./types";
 import { VERSION } from "~/lib/version";
@@ -41,6 +41,7 @@ import {
 } from "~/lib/cadence";
 import { FOCUSED_BEFORE_ATTACH, type FrameReport } from "~/lib/frame-select";
 import { normalizeSettings } from "~/lib/settings";
+import { readStored } from "~/lib/storage";
 
 interface RunState {
   cancelled: boolean;
@@ -54,7 +55,7 @@ interface RunState {
    */
   superseded?: boolean;
   /**
-   * Resolved when the run's async body fully exits, so stopDrip can await the
+   * Resolved when the run's async body fully exits, so stopTyping can await the
    * unwind — in-flight verified insertion included — before reporting status.
    */
   haltPromise: Promise<void>;
@@ -64,7 +65,7 @@ interface RunState {
    * committed prefix, so Stop must save them for Resume to delete first.
    */
   strayChars: number;
-  /** Resolves any pending wait() timer immediately so stopDrip doesn't block. */
+  /** Resolves any pending wait() timer immediately so stopTyping doesn't block. */
   cancelWait?: () => void;
 }
 
@@ -80,7 +81,7 @@ interface ResumeState {
    * Typing knobs are only a fallback for a resume that arrives without a
    * payload — the popup's current knobs replace them when present.
    */
-  settings: DripwriterSettings;
+  settings: ClankwriterSettings;
   /**
    * Number of verified characters committed before the stop: every loop index
    * below this provably landed (insertion is verified before the index moves).
@@ -101,20 +102,20 @@ let currentStatus: TypingStatus = {
   detail: "Idle. Click where you want the text to start, then press Start."
 };
 
-const DRIPWRITER_MESSAGE_TYPES = new Set([
+const CLANKWRITER_MESSAGE_TYPES = new Set([
   "GET_STATUS",
-  "STOP_DRIP",
-  "RESUME_DRIP",
+  "STOP_TYPING",
+  "RESUME_TYPING",
   "RUN_DIAGNOSTICS",
-  "START_DRIP"
+  "START_TYPING"
 ]);
 
-function isDripwriterMessage(message: unknown): message is DripwriterMessage {
+function isClankwriterMessage(message: unknown): message is ClankwriterMessage {
   if (!message || typeof message !== "object" || !("type" in message)) {
     return false;
   }
   const type = (message as { type: unknown }).type;
-  return typeof type === "string" && DRIPWRITER_MESSAGE_TYPES.has(type);
+  return typeof type === "string" && CLANKWRITER_MESSAGE_TYPES.has(type);
 }
 
 /** When this frame's editable was last focused; null until one has been. */
@@ -141,7 +142,7 @@ function noteFocus() {
  * it, which can overlap with the manifest's own injection, so it runs only once.
  */
 function attach() {
-  globalThis.__dripwriterFrame = { report: reportFrame };
+  globalThis.__clankwriterFrame = { report: reportFrame };
 
   document.addEventListener("focusin", noteFocus, true);
   // Docs paints to <canvas>: a click into the document establishes the target
@@ -149,7 +150,7 @@ function attach() {
   document.addEventListener("click", noteFocus, true);
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (!isDripwriterMessage(message)) return;
+    if (!isClankwriterMessage(message)) return;
 
     void handleMessage(message)
       .then(sendResponse)
@@ -170,8 +171,8 @@ function attach() {
     if (apiModeEnabled) void dispatchBridgeRequest(data as BridgeRequest);
   });
 
-  void chrome.storage.local.get({ [API_MODE_STORAGE_KEY]: false }).then((result) => {
-    applyApiMode(Boolean(result[API_MODE_STORAGE_KEY]));
+  void readStored(API_MODE_STORAGE_KEY, false).then((enabled) => {
+    applyApiMode(enabled);
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -180,22 +181,22 @@ function attach() {
   });
 }
 
-if (!globalThis.__dripwriterFrame) attach();
+if (!globalThis.__clankwriterFrame) attach();
 
-async function handleMessage(message: DripwriterMessage): Promise<DripwriterResponse> {
+async function handleMessage(message: ClankwriterMessage): Promise<ClankwriterResponse> {
   switch (message?.type) {
     case "GET_STATUS":
       return { ok: true, status: getStatus() };
 
-    case "STOP_DRIP": {
+    case "STOP_TYPING": {
       // Awaited so the run's unwind (which captures the resumable state after any
       // in-flight insert settles) has finished and the status is final.
-      const result = await stopDrip();
+      const result = await stopTyping();
       return { ok: result.ok, status: result.status };
     }
 
-    case "RESUME_DRIP": {
-      const result = resumeDrip(message.payload);
+    case "RESUME_TYPING": {
+      const result = resumeTyping(message.payload);
       return { ok: result.ok, status: result.status, error: result.error };
     }
 
@@ -204,11 +205,11 @@ async function handleMessage(message: DripwriterMessage): Promise<DripwriterResp
       return { ok: result.ok, status: result.status };
     }
 
-    case "START_DRIP": {
+    case "START_TYPING": {
       if (!message.payload || typeof message.payload.text !== "string") {
         return { ok: false, status: getStatus(), error: "Missing settings." };
       }
-      const result = startDrip(message.payload);
+      const result = startTyping(message.payload);
       return { ok: result.ok, status: result.status, error: result.error };
     }
 
@@ -217,8 +218,8 @@ async function handleMessage(message: DripwriterMessage): Promise<DripwriterResp
   }
 }
 
-function startDrip(
-  settings: DripwriterSettings,
+function startTyping(
+  settings: ClankwriterSettings,
   onSettled?: (result: { ok: boolean; error?: string }) => void
 ): { ok: boolean; status: TypingStatus; error?: string } {
   if (!settings.text.trim()) {
@@ -237,7 +238,7 @@ function startDrip(
   acquireWakeLock();
   setStatus(true, "Starting to type in 3...");
 
-  void runDripwriter(run, normalizeSettings(settings))
+  void runClankwriter(run, normalizeSettings(settings))
     .finally(() => resolveHalt())
     .catch(() => {});
 
@@ -249,11 +250,11 @@ function startDrip(
  * console bridge's public contract (start/stop/test/status) is unchanged, and
  * an API consumer that wants the rest typed can simply call start() again.
  */
-function resumeDrip(
-  payload: ({ text: string } & Partial<DripwriterSettings>) | undefined
+function resumeTyping(
+  payload: ({ text: string } & Partial<ClankwriterSettings>) | undefined
 ): { ok: boolean; status: TypingStatus; error?: string } {
   if (activeRun) {
-    setStatus(true, "Dripwriter is already typing.");
+    setStatus(true, "Clankwriter is already typing.");
     return { ok: false, status: currentStatus, error: currentStatus.detail };
   }
 
@@ -281,7 +282,7 @@ function resumeDrip(
   acquireWakeLock();
   setStatus(true, "Starting to type in 3...");
 
-  void runDripwriter(run, liveSettings, saved)
+  void runClankwriter(run, liveSettings, saved)
     .finally(() => resolveHalt())
     .catch(() => {});
 
@@ -302,7 +303,7 @@ function createRun(
   };
 }
 
-async function stopDrip(): Promise<{ ok: boolean; status: TypingStatus }> {
+async function stopTyping(): Promise<{ ok: boolean; status: TypingStatus }> {
   const run = activeRun;
 
   // Nothing to stop: report the live status as-is instead of clobbering a
@@ -363,7 +364,7 @@ function statusForHarness(id: string): string {
  */
 function acquireWakeLock() {
   const released = new Promise<void>((resolve) => { releaseLock = resolve; });
-  void navigator.locks?.request("dripwriter-active", { mode: "shared" }, () => released);
+  void navigator.locks?.request("clankwriter-active", { mode: "shared" }, () => released);
 }
 
 function releaseWakeLock() {
@@ -385,9 +386,9 @@ function stopRun(detail?: string, supersede = false) {
   }
 }
 
-async function runDripwriter(
+async function runClankwriter(
   run: RunState,
-  settings: DripwriterSettings,
+  settings: ClankwriterSettings,
   resume: ResumeState | null = null
 ) {
   // First position NOT yet provably committed. Everything the loop verifies
@@ -555,7 +556,7 @@ async function runDripwriter(
  */
 async function finalizeHaltedRun(
   run: RunState,
-  settings: DripwriterSettings,
+  settings: ClankwriterSettings,
   resume: ResumeState | null,
   harnessId: string,
   nextIndex: number
@@ -693,7 +694,7 @@ async function runGenericDiagnostics(run: RunState, harness: Harness) {
       return;
     }
 
-    const marker = "Dripwriter test";
+    const marker = "Clankwriter test";
 
     for (const char of marker) {
       if (run.cancelled || activeRun !== run) {
@@ -710,7 +711,7 @@ async function runGenericDiagnostics(run: RunState, harness: Harness) {
     if (!run.cancelled && activeRun === run) {
       activeRun = null;
       releaseWakeLock();
-      setStatus(false, "Test passed — this text box accepts Dripwriter input.");
+      setStatus(false, "Test passed — this text box accepts Clankwriter input.");
       run.onSettled?.({ ok: true });
     }
   } catch (error) {
@@ -742,7 +743,7 @@ async function runCountdownWithPrefix(run: RunState, prefix: string) {
 
 function shouldTakeBreak(
   run: RunState,
-  settings: DripwriterSettings,
+  settings: ClankwriterSettings,
   text: string,
   index: number
 ) {
@@ -757,7 +758,7 @@ function shouldTakeBreak(
   return isBreakPoint(text, index);
 }
 
-async function takeBreak(run: RunState, settings: DripwriterSettings) {
+async function takeBreak(run: RunState, settings: ClankwriterSettings) {
   const durationSeconds = randomBetween(settings.breakMinSeconds, settings.breakMaxSeconds);
   run.activeTypingMs = 0;
   run.nextBreakThresholdMs = computeBreakThreshold(settings);
@@ -770,7 +771,7 @@ async function typeLiteral(
   run: RunState,
   harness: Harness,
   text: string,
-  settings: DripwriterSettings
+  settings: ClankwriterSettings
 ) {
   for (const char of text) {
     if (run.cancelled || activeRun !== run) {
@@ -805,7 +806,7 @@ async function wait(run: RunState, ms: number, countsTowardTyping: boolean) {
   });
 }
 
-// ---- Bridge IPC (window._dripwriter) ----
+// ---- Bridge IPC (window._clankwriter) ----
 
 async function dispatchBridgeRequest(request: BridgeRequest) {
   try {
@@ -821,15 +822,15 @@ async function dispatchBridgeRequest(request: BridgeRequest) {
           });
         };
 
-        // startDrip invokes onSettled exactly once — synchronously on kickoff failure,
-        // or asynchronously when runDripwriter exits. Nothing more to do here.
-        startDrip(request.settings, onSettled);
+        // startTyping invokes onSettled exactly once — synchronously on kickoff failure,
+        // or asynchronously when runClankwriter exits. Nothing more to do here.
+        startTyping(request.settings, onSettled);
         return;
       }
       case "stop": {
         // Awaited so the run's unwind (which captures the resumable state after
         // any in-flight insert settles) has finished before responding.
-        const result = await stopDrip();
+        const result = await stopTyping();
         postToPage({
           source: BRIDGE_RESPONSE_SOURCE,
           id: request.id,
@@ -893,7 +894,7 @@ function applyApiMode(enabled: boolean) {
 
   // Disable: stop API-induced runs only (popup-induced runs have no onSettled).
   if (activeRun?.onSettled) {
-    void stopDrip();
+    void stopTyping();
   }
   postToPage({ source: BRIDGE_CONTROL_SOURCE, action: "disable" });
 }

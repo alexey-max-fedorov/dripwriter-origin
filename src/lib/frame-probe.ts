@@ -13,7 +13,7 @@ import { type FrameCandidate, type FrameReport, selectTargetFrame } from "./fram
 declare global {
   /** Set by the content script; shared with functions run via chrome.scripting. */
   // eslint-disable-next-line no-var
-  var __dripwriterFrame: { report(): FrameReport } | undefined;
+  var __clankwriterFrame: { report(): FrameReport } | undefined;
 }
 
 type ProbeResult = { frameId: number; report: FrameReport | null };
@@ -42,7 +42,7 @@ async function probeFrames(tabId: number): Promise<ProbeResult[]> {
     target: { tabId, allFrames: true },
     // A frame that never finishes loading must not stall Start.
     injectImmediately: true,
-    func: () => globalThis.__dripwriterFrame?.report() ?? null
+    func: () => globalThis.__clankwriterFrame?.report() ?? null
   });
   return results.map(({ frameId, result }) => ({ frameId, report: result ?? null }));
 }
