@@ -34,8 +34,8 @@ const faq = [
     a: "Yes. Open the popup and press Stop. Resume picks up at the same letter, as long as you haven't changed the text."
   },
   {
-    q: "What about Firefox?",
-    a: "Firefox is paused for now. Chrome and Edge are supported."
+    q: "Does it work in Firefox?",
+    a: "Yes, in Firefox for desktop. It is newer there than in Chrome, so please report anything that acts up."
   },
   {
     q: "Wasn't this called Dripwriter Origin?",
@@ -52,7 +52,7 @@ const jsonLd = {
       url: SITE,
       image: `${SITE}/logo-1024.png`,
       applicationCategory: "BrowserApplication",
-      operatingSystem: "Chrome, Edge",
+      operatingSystem: "Chrome, Edge, Firefox",
       softwareVersion: VERSION,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       author: { "@type": "Person", name: "Alexey Fedorov" },
@@ -246,7 +246,7 @@ export default function HomePage() {
               <h2>
                 Your text is ready. <span>Rest your hands.</span>
               </h2>
-              <p>Free for noncommercial use, on Chrome and Edge.</p>
+              <p>Free for noncommercial use, on Chrome, Edge and Firefox.</p>
               <InstallButtons />
             </div>
           </div>

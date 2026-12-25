@@ -95,7 +95,8 @@ code, pre, textarea, button, output { font-family: var(--mono), ui-monospace, Me
 .button--glass { background: rgb(9 7 3 / 0.55); color: var(--paper); border-color: rgb(226 201 126 / 0.34); box-shadow: none; backdrop-filter: blur(10px); }
 .button--glass:hover { filter: none; background: rgb(201 168 76 / 0.2); color: var(--paper); }
 .install .button:first-child:not(:last-child) { border-radius: 10px 0 0 10px; }
-.install .button + .button { border-radius: 0 10px 10px 0; border-left: 0; }
+.install .button + .button { border-radius: 0; border-left: 0; }
+.install .button:last-child:not(:first-child) { border-radius: 0 10px 10px 0; }
 .install--compact .button { padding: 9px 16px; font-size: 13px; }
 
 /* Hero */

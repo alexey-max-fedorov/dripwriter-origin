@@ -3,26 +3,30 @@
 import { useSyncExternalStore } from "react";
 import { STORES } from "@/lib/links";
 
-const subscribe = () => () => {};
-const isEdge = () => /Edg\//.test(navigator.userAgent);
+type Browser = keyof typeof STORES;
 
-/** Both stores, with the visitor's own browser first. `compact` shows only that one. */
+const NAMES: Record<Browser, string> = { chrome: "Chrome", edge: "Edge", firefox: "Firefox" };
+
+const subscribe = () => () => {};
+const detect = (): Browser =>
+  /Edg\//.test(navigator.userAgent) ? "edge" : /Firefox\//.test(navigator.userAgent) ? "firefox" : "chrome";
+
+/** Every store, with the visitor's own browser first. `compact` shows only that one. */
 export function InstallButtons({ compact = false }: { compact?: boolean }) {
-  const edgeFirst = useSyncExternalStore(subscribe, isEdge, () => false);
-  const chrome = { href: STORES.chrome, label: "Add to Chrome" };
-  const edge = { href: STORES.edge, label: "Add to Edge" };
-  const [main, other] = edgeFirst ? [edge, chrome] : [chrome, edge];
+  const mine = useSyncExternalStore<Browser>(subscribe, detect, () => "chrome");
+  const others = (Object.keys(NAMES) as Browser[]).filter((browser) => browser !== mine);
 
   return (
     <div className={compact ? "install install--compact" : "install"}>
-      <a className="button" href={main.href}>
-        {main.label}
+      <a className="button" href={STORES[mine]}>
+        Add to {NAMES[mine]}
       </a>
-      {!compact && (
-        <a className="button button--glass" href={other.href}>
-          {other.label}
-        </a>
-      )}
+      {!compact &&
+        others.map((browser) => (
+          <a key={browser} className="button button--glass" href={STORES[browser]} aria-label={`Add to ${NAMES[browser]}`}>
+            {NAMES[browser]}
+          </a>
+        ))}
     </div>
   );
 }

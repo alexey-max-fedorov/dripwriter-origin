@@ -1,6 +1,6 @@
 # Clankwriter
 
-> Free browser extension for Chrome and Edge that types the user's text into Google Docs, Word on the web, Canvas, Packback and most other web text boxes, one key at a time, with adjustable speed, corrected typos, false starts and breaks. Formerly called Dripwriter Origin.
+> Free browser extension for Chrome, Edge and Firefox that types the user's text into Google Docs, Word on the web, Canvas, Packback and most other web text boxes, one key at a time, with adjustable speed, corrected typos, false starts and breaks. Formerly called Dripwriter Origin.
 
 - It only types text it is given. It contains no AI and makes no network requests.
 - Free for noncommercial use. Source code: https://github.com/alexey-max-fedorov/clankwriter
