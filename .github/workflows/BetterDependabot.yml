@@ -1,0 +1,56 @@
+name: Better Dependabot
+
+# Updates everything and pushes straight to master, with nobody involved.
+# If anything fails to build or pass its tests, nothing is pushed.
+on:
+  schedule:
+    - cron: "0 0 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: better-dependabot
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/setup@v3
+        with:
+          version: "12"
+          runtime: node@24
+          install: false
+
+      - name: Update the extension and both websites
+        run: |
+          pnpm update --recursive --latest
+          pnpm install --frozen-lockfile
+
+      - name: Check the extension
+        run: |
+          pnpm typecheck
+          pnpm test
+          pnpm build
+          pnpm build:firefox
+
+      - name: Check the websites
+        run: |
+          for site in clankwriter-website dripwriter-origin-website; do
+            pnpm --filter "$site" typecheck
+            pnpm --filter "$site" build
+          done
+
+      - name: Push the update
+        run: |
+          if git diff --quiet; then
+            echo "Everything is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --signoff --message "Update dependencies"
+          git pull --rebase
+          git push
