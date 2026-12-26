@@ -6,14 +6,14 @@ DNS for dripwriter.org, clankwriter.com and clankwriter.org is on Cloudflare. Al
 
 - DNS is hosted on Cloudflare (Free plan); registrar is Namecheap with custom nameservers pointing at Cloudflare.
 - The apex serves the Pages project `dripwriter-legacy` (see below). `www` redirects to the apex with a redirect rule.
-- `chrome`, `edge`, `firefox`, `extension` are proxied dummy `A 192.0.2.1` records; the Worker `dripwriter-redirects` (`redirects-worker.js`) is bound by per-host routes `<sub>.dripwriter.org/*` and returns 301.
+- `chrome`, `edge`, `firefox`, `extension` are proxied dummy `A 192.0.2.1` records; the Worker `dripwriter-redirects` (`redirects-worker.js`) is bound by per-host routes `<sub>.dripwriter.org/*` and returns 301 (302 for `extension`, since it depends on the browser).
 
 | Host | Destination |
 |---|---|
 | chrome.dripwriter.org | Chrome Web Store listing |
 | edge.dripwriter.org | Edge Add-ons listing |
 | firefox.dripwriter.org | Firefox AMO listing |
-| extension.dripwriter.org | Chrome Web Store listing |
+| extension.dripwriter.org | The listing for the visitor's browser (Chrome unless it's Edge or Firefox) |
 
 Full destinations are in `redirects-worker.js`. Deploy: PUT `/accounts/{id}/workers/scripts/dripwriter-redirects` (module, main_module `index.js`).
 
