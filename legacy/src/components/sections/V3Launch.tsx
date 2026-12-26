@@ -179,7 +179,7 @@ export default function V3Launch() {
         {/* ── Slide 1 · Hero ───────────────────────────────────── */}
         <section
           id="main-content"
-          className="snap-start min-h-screen flex flex-col justify-center relative z-10 px-4 sm:px-6"
+          className="snap-start min-h-screen flex flex-col justify-center relative z-10 px-4 sm:px-6 pt-28 pb-16 lg:py-0"
         >
           <div className="max-w-6xl mx-auto w-full flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
             <motion.div

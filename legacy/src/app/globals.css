@@ -32,6 +32,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 2.5rem;
 }
 
 /* /v3 slideshow: full-height sections snap into focus one at a time. The class
@@ -39,10 +40,12 @@ html {
    reduced motion, so snapping never fights an accessibility preference. */
 html.v3-snap {
   scroll-snap-type: y proximity;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 7.5rem;
 }
 
 body {
+  /* Room for the rename notice above the fixed navbar */
+  padding-top: 2.5rem;
   background-color: #000000;
   color: #ffffff;
   font-family:

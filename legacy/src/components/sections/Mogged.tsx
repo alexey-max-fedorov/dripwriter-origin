@@ -14,6 +14,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/Button";
 import { InstallButton } from "@/components/ui/InstallButton";
+import { useBrowser } from "@/lib/useBrowser";
 import { MOGGED_FAQ } from "@/components/sections/mogged-content";
 
 const EASE = [0.25, 0.1, 0.25, 1] as const;
@@ -23,7 +24,6 @@ const EASE = [0.25, 0.1, 0.25, 1] as const;
 // readable URL on a page whose whole point is "nothing redacted."
 const CD_HREF = "/cease-and-desist.pdf";
 const RESPONSE_HREF = "/response.png";
-const INSTALL_HREF = "https://extension.dripwriter.org";
 const SOURCE_HREF = "https://github.com/alexey-max-fedorov/dripwriter-origin";
 
 // Proof links point to the Wayback Machine, NOT to the competitor — the link host
@@ -135,6 +135,7 @@ function Reveal({
 
 export default function Mogged() {
   const reduce = useReducedMotion();
+  const { storeUrl } = useBrowser();
   const { scrollYProgress, scrollY } = useScroll();
   const glowHero = useTransform(scrollY, [0, 900], [0, -160]);
   const glowMid = useTransform(scrollY, [400, 2600], [140, -140]);
@@ -228,7 +229,7 @@ export default function Mogged() {
             <p className="mt-6 text-sm text-[#888]">
               Or skip the drama and{" "}
               <a
-                href={INSTALL_HREF}
+                href={storeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#c9a84c] hover:underline"

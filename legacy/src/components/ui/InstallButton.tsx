@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/Button";
 import { BrowserIcon } from "@/components/ui/BrowserIcon";
 import { useBrowser } from "@/lib/useBrowser";
 
-const INSTALL_HREF = "https://extension.dripwriter.org";
-
 /**
  * The official Chrome Web Store "verified/featured" checkmark. Shown only when
  * the install target is the Chrome Web Store, so it reads as a trust signal
@@ -41,7 +39,8 @@ interface InstallButtonProps {
 
 /**
  * The one install CTA used everywhere. Personalizes the label and icon to the
- * visitor's browser (Chrome Web Store / Edge Add-Ons / Mozilla Add-Ons) and shows
+ * visitor's browser (Chrome Web Store / Edge Add-Ons / Mozilla Add-Ons), links to
+ * the Clankwriter listing in that store, and shows
  * the Chrome verified badge whenever the target is the Chrome Web Store — so every
  * install link across the site stays consistent and can't drift apart again.
  */
@@ -53,11 +52,11 @@ export function InstallButton({
   labelPrefix = "Install on",
   iconSize = 18
 }: InstallButtonProps) {
-  const { browser, storeLabel } = useBrowser();
+  const { browser, storeLabel, storeUrl } = useBrowser();
   const isChromeStore = storeLabel === "Chrome Web Store";
 
   return (
-    <Button variant={variant} size={size} href={INSTALL_HREF} external className={className}>
+    <Button variant={variant} size={size} href={storeUrl} external className={className}>
       <BrowserIcon browser={browser} size={iconSize} />
       {labelPrefix} {storeLabel}
       {isChromeStore && <ChromeVerifiedBadge />}

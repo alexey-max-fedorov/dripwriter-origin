@@ -16,6 +16,22 @@ const NAV_LINKS = [
   { label: "Dripwriter + AI", href: "/ai", gold: true }
 ];
 
+function RenameNotice() {
+  return (
+    <p className="min-h-10 flex items-center justify-center px-4 py-2 bg-[#141414] border-b border-[#c9a84c]/40 text-center text-xs sm:text-sm text-[#d8d8d8]">
+      <span>
+        As of December 25, 2026, Dripwriter Origin is now{" "}
+        <a
+          href="https://clankwriter.com"
+          className="font-semibold text-[#c9a84c] underline underline-offset-2 hover:text-[#e2c97e] transition-colors"
+        >
+          Clankwriter
+        </a>
+      </span>
+    </p>
+  );
+}
+
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -36,6 +52,7 @@ export function Navbar() {
           : "bg-transparent"
       )}
     >
+      <RenameNotice />
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Link href="/" className="flex items-center gap-3 group" aria-label="Dripwriter Origin home">
