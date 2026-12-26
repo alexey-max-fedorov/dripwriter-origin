@@ -1,4 +1,5 @@
-# One pull request a week for npm and one a month for GitHub Actions.
+# A backup for .github/workflows/BetterDependabot.yml, which updates npm packages on its
+# own every three days. This only opens a pull request if that has been failing for a while.
 version: 2
 updates:
   # The root covers the extension, website/ and legacy/: they share one lockfile.
