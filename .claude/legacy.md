@@ -40,7 +40,7 @@ Root layout wraps all pages with:
 | Component | Description |
 |-----------|-------------|
 | `Button` | Styled CTA button |
-| `InstallButton` | Extension install CTA with browser detection |
+| `InstallButton` | Install CTA; links to the Clankwriter listing for the visitor's browser (URLs in `src/lib/useBrowser.ts`) |
 | `AnimatedText` | Text with entrance animation |
 | `BrowserIcon` | Browser logo SVG |
 | `MockGoogleDoc` | Decorative Google Docs mockup |
@@ -50,7 +50,7 @@ Root layout wraps all pages with:
 ### `src/components/layout/`
 | Component | Description |
 |-----------|-------------|
-| `Navbar` | Top navigation bar |
+| `Navbar` | Top navigation bar, with the "now Clankwriter" notice above it |
 | `Footer` | Site footer |
 
 ## Key Dependencies
