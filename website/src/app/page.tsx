@@ -85,7 +85,7 @@ export default function HomePage() {
       <Header />
       <main id="main">
         <section className="hero">
-          <Film name="typewriter" sound />
+          <Film name="typewriter" eager />
           <div className="hero__copy">
             <h1>
               You paste it. <TypedLine />
@@ -99,7 +99,7 @@ export default function HomePage() {
           <p className="hero__proof">
             <strong>6,000+ people</strong> use it on Chrome.
             <br />
-            Formerly Dripwriter Origin. The stores may still show that name.
+            Formerly Dripwriter Origin.
           </p>
         </section>
 

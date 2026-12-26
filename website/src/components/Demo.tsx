@@ -47,6 +47,12 @@ export function Demo() {
     start(draft.trim() || SAMPLE);
   };
 
+  // Opening the editor holds the run, so backing out picks it up again.
+  const cancelEdit = () => {
+    setEditing(false);
+    if (state === "paused") void resume();
+  };
+
   return (
     <div className="stage" ref={stage}>
       <div className="sheet">
@@ -99,18 +105,14 @@ export function Demo() {
               <button type="button" className="button" onClick={typeDraft}>
                 Type it
               </button>
-              <button type="button" className="button button--glass" onClick={() => setEditing(false)}>
+              <button type="button" className="button button--glass" onClick={cancelEdit}>
                 Cancel
               </button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className="button"
-                onClick={state === "typing" ? pause : state === "paused" ? () => void resume() : typeDraft}
-              >
-                {state === "typing" ? "Pause" : state === "paused" ? "Resume" : "Type it again"}
+              <button type="button" className="button" onClick={typeDraft}>
+                Type it again
               </button>
               <button
                 type="button"

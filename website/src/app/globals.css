@@ -118,13 +118,6 @@ code, pre, textarea, button, output { font-family: var(--mono), ui-monospace, Me
 }
 .hero__proof strong { color: var(--paper); font-weight: 400; font-size: 16px; }
 
-.film__controls { position: absolute; right: var(--edge); top: 88px; display: flex; gap: 6px; }
-.film__controls button {
-  padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgb(9 7 3 / 0.45); color: #d5ccb6;
-  font-size: 12px; line-height: 1.4; cursor: pointer; backdrop-filter: blur(8px); transition: background 0.2s, color 0.2s;
-}
-.film__controls button:hover { background: rgb(201 168 76 / 0.22); color: var(--paper); }
-
 /* The headline's second line types itself, slip included. */
 .typed { display: block; color: var(--gold-light); font-style: italic; white-space: pre; }
 .typed__key { position: relative; }
@@ -309,7 +302,6 @@ textarea.sheet__text { display: block; width: 100%; background: none; color: inh
 .finale__copy h2 { font-size: clamp(36px, 5vw, 72px); }
 .finale__copy h2 span { display: block; }
 .finale__copy p { margin: 22px 0 30px; color: #cfc6b0; }
-.finale .film__controls { top: auto; bottom: 20px; right: 20px; }
 
 /* Arrivals, tied to scrolling. No script, and nothing is hidden where this is unsupported. */
 @supports (animation-timeline: view()) {
@@ -390,7 +382,6 @@ textarea.sheet__text { display: block; width: 100%; background: none; color: inh
   .header { gap: 10px; padding-block: 10px; }
   .wordmark { font-size: 20px; }
   .header .button, .menu-button { padding-inline: 11px; }
-  .film__controls { top: 72px; }
   .hero { min-height: 600px; }
   .hero .film { object-position: 76% 50%; height: 78%; }
   .hero::after { background: linear-gradient(transparent 26%, rgb(0 0 0 / 0.7) 52%, #000 74%); }
@@ -409,7 +400,6 @@ textarea.sheet__text { display: block; width: 100%; background: none; color: inh
   .finale { align-items: flex-end; min-height: 640px; }
   .finale .film { left: 0; width: 100%; height: 74%; object-position: 50% 50%; }
   .finale::after { background: linear-gradient(transparent 24%, #000 66%); }
-  .finale .film__controls { top: 14px; bottom: auto; right: 14px; }
   .footer nav { grid-template-columns: 1fr 1fr; }
 }
 
