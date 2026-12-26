@@ -1,55 +1,27 @@
+# One pull request a week for npm and one a month for GitHub Actions.
 version: 2
 updates:
-
-  # extension
+  # The root covers the extension, website/ and legacy/: they share one lockfile.
+  # Separate entries for the folders open duplicates that can't build.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    # Give a bad release a week to be noticed first.
+    cooldown:
+      default-days: 7
     commit-message:
-      prefix: "[extension]"
-    assignees:
-      - "alexey-max-fedorov"
-    ignore:
-      # TypeScript 7 is an ESM-only rewrite that dropped the classic
-      # lib/typescript.js CJS entry Next.js 16 requires, which breaks
-      # Vercel's build (see commit ff02942). Stay on the 6.x line until
-      # Next.js/Vercel support TS 7.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
+      prefix: "deps"
+    groups:
+      npm:
+        patterns: ["*"]
 
-  # website (clankwriter.com)
-  - package-ecosystem: "npm"
-    directory: "/website"
-    schedule:
-      interval: "weekly"
-    commit-message:
-      prefix: "[website]"
-    assignees:
-      - "alexey-max-fedorov"
-    ignore:
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-
-  # legacy website (dripwriter.org)
-  - package-ecosystem: "npm"
-    directory: "/legacy"
-    schedule:
-      interval: "weekly"
-    commit-message:
-      prefix: "[legacy]"
-    assignees:
-      - "alexey-max-fedorov"
-    ignore:
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-
-  # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
     commit-message:
-      prefix: "[Actions]"
-    assignees:
-      - "alexey-max-fedorov"
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]

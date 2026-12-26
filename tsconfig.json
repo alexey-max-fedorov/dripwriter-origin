@@ -1,7 +1,7 @@
 {
   "extends": "plasmo/templates/tsconfig.base",
   "compilerOptions": {
-    "ignoreDeprecations": "6.0",
+    "moduleResolution": "bundler",
     "types": [
       "chrome",
       "node",
@@ -13,7 +13,6 @@
         "./src/*"
       ]
     },
-    "baseUrl": ".",
     "allowImportingTsExtensions": true
   },
   "include": [

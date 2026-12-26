@@ -2,36 +2,43 @@ packages:
   - "website"
   - "legacy"
 
+# Only these packages may run install scripts.
 allowBuilds:
-  ',': true
-  '-': true
-  /: true
-  '@': true
-  a: true
-  b: true
-  c: true
-  d: true
-  e: true
-  esbuild: true
-  h: true
-  i: true
-  l: true
-  n: true
-  o: true
-  p: true
-  r: true
-  s: true
-  t: true
-  u: true
   '@parcel/watcher': true
   '@swc/core': true
   lmdb: true
   msgpackr-extract: true
   sharp: true
 
-minimumReleaseAgeExclude:
-  - '@types/node@25.9.1'
-  - '@types/node@26.0.1'
-  - framer-motion@12.42.0
-  - motion-dom@12.42.0
-  - 'nanoid@3.3.14'
+# Plasmo has had no release since May 2025 and pins old packages. None of this ends up
+# in the extension; it only runs while building.
+overrides:
+  # Plugins for things this project doesn't use ("-" removes a dependency).
+  '@plasmohq/parcel-config>@plasmohq/parcel-transformer-vue': '-'
+  '@plasmohq/parcel-config>@plasmohq/parcel-transformer-svelte': '-'
+  '@plasmohq/parcel-config>@parcel/transformer-svg-react': '-'
+  '@plasmohq/parcel-config>@parcel/transformer-less': '-'
+  '@plasmohq/parcel-config>@parcel/transformer-sass': '-'
+  '@plasmohq/parcel-config>@parcel/transformer-graphql': '-'
+  '@plasmohq/parcel-resolver-post>tsup': '-'
+  '@parcel/config-default>@parcel/optimizer-svgo': '-'
+  '@parcel/config-default>@parcel/packager-svg': '-'
+  '@parcel/optimizer-htmlnano>svgo': '-'
+  # 1.4.14 stops Plasmo from building ("Undefined dialect json specified").
+  '@lezer/lr@1': 1.4.13
+  # Patched versions of what's left.
+  browserslist: ^4.28.7
+  domutils@2: ^4.1.0
+  fflate: ^0.8.3
+  msgpackr: ^1.10.1
+  plasmo>sharp: ^0.35.5
+  semver@6: ^6.3.2
+  semver@7: ^7.8.6
+
+# Known issues with no compatible fix, in code that never reaches the extension.
+audit:
+  ignore:
+    # Only parses this repo's own manifest, and only during `pnpm dev`.
+    - GHSA-w2cq-g8g3-gm83
+    # Lets a website read the local `pnpm dev` server. The code is public anyway.
+    - GHSA-qm9p-f9j5-w83w
